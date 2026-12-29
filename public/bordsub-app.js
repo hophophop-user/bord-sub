@@ -12,7 +12,7 @@ const fmtDate=iso=>{const d=parse(iso);return d?`${String(d.getDate()).padStart(
 
 let DB={aides:[],departements:[]};
 const store={get(k,d){try{const v=localStorage.getItem('bordsub:'+k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem('bordsub:'+k,JSON.stringify(v));}catch(e){}}};
-let S=Object.assign({dep:null,profil:null,projets:[],suivies:['REG-054','DRA-057','SPE-001','DRA-056','CNM-001'],rappel:true},store.get('state',{}));
+let S=Object.assign({dep:null,profil:null,projets:[],suivies:[],coches:{}},store.get('state',{}));
 const save=()=>store.set('state',S);
 
 const PROFILS=[['artiste','Artiste ou groupe','en solo ou à plusieurs'],['compagnie','Compagnie ou ensemble','spectacle, théâtre musical, orchestre'],['lieu','Association ou lieu','salle, scène, café-concert'],['festival','Festival','une ou plusieurs éditions par an'],['label','Label ou producteur','disque, spectacle, tournée'],['compositeur','Compositeur·rice','écriture, commande d\'œuvre']];
@@ -21,10 +21,12 @@ const PROJETS=[['spectacle','Créer un spectacle','création, reprise, résidenc
 function statusOf(a){
   const s=(a.statut||'').toLowerCase(), n=days(a.prochaine_date_limite);
   if(a.actif==='non'||s.startsWith('fermé')||s.startsWith('clôturé'))return {k:'fermee',w:'Fermée pour l\'instant'};
-  if(s.startsWith('ouverture le')){return {k:'perm',w:'Ouvre le '+s.replace('ouverture le ','').split(' ')[0],n};}
+  const ouv=s.match(/^ouverture le (\d{2})\/(\d{2})\/(\d{4})/);
+  if(s.startsWith('ouverture le')&&!(ouv&&days(`${ouv[3]}-${ouv[2]}-${ouv[1]}`)<=0)){return {k:'perm',w:'Ouvre le '+s.replace('ouverture le ','').split(' ')[0],n};}
   if(n!==null&&n>=0&&n<=14)return {k:'bientot',w:n===0?'Ferme aujourd\'hui':`dans ${n} jour${n>1?'s':''}`,n};
   if(n!==null&&n>14)return {k:'ouverte',w:`dans ${n} jours`,n};
   if(s.startsWith('permanent')||s.startsWith('automatique'))return {k:'perm',w:'Commissions régulières'};
+  if(n!==null&&n<0)return {k:'verif',w:'Date passée, à vérifier'};
   return {k:'verif',w:'Calendrier à vérifier'};
 }
 const ICON={ouverte:'<svg width="8" height="8"><circle cx="4" cy="4" r="3.5" fill="currentColor"/></svg>',bientot:'<svg width="10" height="9"><path d="M5 0L10 9H0z" fill="#E3A21A"/></svg>',fermee:'<svg width="8" height="8"><rect width="8" height="8" fill="currentColor"/></svg>',perm:'<svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',verif:'<svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/></svg>'};
@@ -35,16 +37,19 @@ const orgName=a=>a.organisme==='Région'?'Région '+a.region:a.organisme==='DRAC
 const depObj=c=>DB.departements.find(d=>d.code===c);
 function aidesDuDep(code){return DB.aides.filter(a=>!a.departements.length||a.departements.includes(code));}
 function matchProjets(a){if(!S.projets.length)return true;const txt=a.type_projet+' '+a.programme+' '+a.description;return S.projets.some(p=>PROJETS.find(x=>x[0]===p)[3].test(txt));}
+const dlLab=a=>!a.prochaine_date_limite?'Sans date fixe':(days(a.prochaine_date_limite)<0?'Dernière date connue : ':'Ferme le ')+fmtDate(a.prochaine_date_limite).toLowerCase();
+const sansAcc=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const verifLe=()=>DB.aides.map(a=>a.date_derniere_verification||'').sort().pop().split('-').reverse().join('/');
 function sortAides(list){const rank=a=>{const st=statusOf(a);return st.k==='fermee'?3e6:(st.n!=null&&st.n>=0?st.n:(st.k==='perm'?1e6:2e6));};return list.slice().sort((x,y)=>rank(x)-rank(y));}
 
+const MENU=[['resultats','Aides','aides'],['calendrier','Calendrier','cal'],['dossiers','Mes dossiers','dos'],['structure','Ma structure','str']];
 function nav(active){
   return `<div class="filet"><i></i><i></i><i></i><i></i><i></i></div><header class="topnav"><div class="wrap"><a class="brand" href="#accueil">${gimic(C.nuit,26)}Bòrd Sub</a>
-  <nav class="navlinks" aria-label="Navigation"><a href="#resultats" class="${active==='aides'?'on':''}">Aides</a><a href="#calendrier" class="${active==='cal'?'on':''}">Calendrier</a><a href="#dossiers" class="${active==='dos'?'on':''}">Mes dossiers</a><a href="#offres">Offres</a></nav>
-  <a class="btn btn-secondary" href="#compte" style="min-height:42px;padding:8px 16px">Se connecter</a></div></header>`;
+  <nav class="navlinks" aria-label="Navigation">${MENU.map(([h,l,k])=>`<a href="#${h}" ${active===k?'class="on" aria-current="page"':''}>${l}</a>`).join('')}</nav></div></header>`;
 }
 function tabbar(active){
-  const items=[['resultats','Aides','aides'],['calendrier','Calendrier','cal'],['dossiers','Dossiers','dos'],['structure','Structure','str']];
-  document.getElementById('tabbar').innerHTML=items.map(([h,l,k])=>`<a href="#${h}" class="${k===active?'on':''}">${k===active?gimic(C.creme,18):'<span class="ring"></span>'}${l}</a>`).join('');
+  const items=MENU.map(([h,l,k])=>[h,l.replace(/^(Mes d|Ma s)/,m=>m.slice(-1).toUpperCase()),k]);
+  document.getElementById('tabbar').innerHTML=items.map(([h,l,k])=>`<a href="#${h}" ${k===active?'class="on" aria-current="page"':''}>${k===active?gimic(C.creme,18):'<span class="ring"></span>'}${l}</a>`).join('');
   document.body.classList.add('has-tabbar');
 }
 function footer(){return `<footer><div class="filet"><i></i><i></i><i></i><i></i><i></i></div><div class="wrap"><span class="brand">${gimic(C.creme,20)}Bòrd Sub</span><span>Un service HopHopHop · se relie à Bòrd Pro · sources officielles relues chaque mois</span></div></footer>`;}
@@ -53,12 +58,12 @@ function footer(){return `<footer><div class="filet"><i></i><i></i><i></i><i></i
 function vAccueil(){
   const dep=S.dep||'34', list=sortAides(aidesDuDep(dep)).filter(a=>{const st=statusOf(a);return st.k==='bientot'||st.k==='ouverte';}).slice(0,4), d=depObj(dep);
   return `<div class="hero"><div class="filet"><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="wrap topin"><a class="brand" href="#accueil">${gimic(C.creme,28)}Bòrd Sub</a><nav class="navlinks"><a href="#comment">Comment ça marche</a><a href="#financeurs">Les financeurs</a><a href="#offres">Offres</a></nav><a class="btn btn-ghost-dark" href="#compte" style="min-height:42px;padding:8px 16px">Se connecter</a></div>
+  <div class="wrap topin"><a class="brand" href="#accueil">${gimic(C.creme,28)}Bòrd Sub</a><nav class="navlinks"><a href="#comment">Comment ça marche</a><a href="#financeurs">Les financeurs</a><a href="#offres">Offres</a></nav><a class="btn btn-ghost-dark" href="#dossiers" style="min-height:44px;padding:8px 16px">Mes dossiers</a></div>
   <div class="wrap hero-grid"><div><div class="pills"><span class="pill">GRATUIT</span><span class="pill">SANS COMPTE</span><span class="pill">RELU CHAQUE MOIS</span></div>
   <h1>Quelles aides pour votre musique&nbsp;?</h1><p class="lead">Trois questions, et vous voyez toutes les aides auxquelles vous pouvez prétendre : Adami, Spedidam, Sacem, CNM, votre DRAC et votre Région.</p></div>
   ${qStep1()}</div><div class="filigrane">${gimic(C.creme,430).replace('class="gimic"','class="gimic" style="width:100%;height:auto"')}</div></div>
   <section class="band" id="comment"><div class="wrap"><div class="eyebrow">Comment ça marche</div>
-  <div class="how"><article><span class="n">01</span><h3>Vous répondez à 3 questions</h3><p class="muted">Votre département, ce que vous faites, votre projet. Rien d'autre.</p></article><article><span class="n">02</span><h3>Vous voyez vos aides</h3><p class="muted">Triées par date limite, avec le montant, les pièces et le lien officiel.</p></article><article><span class="n">03</span><h3>On vous rappelle les dates</h3><p class="muted">Suivez une aide : vous recevez un e-mail avant qu'elle ferme.</p></article></div></div></section>
+  <div class="how"><article><span class="n">01</span><h3>Vous répondez à 3 questions</h3><p class="muted">Votre département, ce que vous faites, votre projet. Rien d'autre.</p></article><article><span class="n">02</span><h3>Vous voyez vos aides</h3><p class="muted">Triées par date limite, avec le montant, les pièces et le lien officiel.</p></article><article><span class="n">03</span><h3>Vous gardez les dates</h3><p class="muted">Suivez une aide, puis ajoutez ses dates à votre agenda, avec un rappel 7 jours avant.</p></article></div></div></section>
   <section class="band creme"><div class="wrap"><div class="sechead"><div><div class="eyebrow">${esc(d?d.nom+' ('+d.code+')':'')} · ${esc(d?d.region:'')}</div><h2>Ça ferme bientôt</h2></div><a class="linkarrow" href="#calendrier">Voir tout le calendrier →</a></div>
   <div class="dl">${list.map(dlRow).join('')}</div></div></section>
   <section class="band" id="financeurs"><div class="wrap"><div class="eyebrow">Les financeurs suivis</div>
@@ -66,7 +71,7 @@ function vAccueil(){
   <div class="orgs"><span>Adami</span><span>Spedidam</span><span>Sacem</span><span>CNM</span><span>DRAC</span><span>Conseils régionaux</span></div></div></section>
   <section class="band creme" id="offres"><div class="wrap"><div class="eyebrow">Trois façons d'utiliser Bòrd Sub</div><h2 style="font-size:clamp(32px,4vw,44px);margin-top:8px">Gratuit pour chercher. Aidé pour déposer.</h2>
   <div class="offers">
-   <div class="offer" style="background:var(--blanc)"><h3>Découverte</h3><span class="price">0 €</span><p class="muted" style="margin:0">Pour tout le monde.</p><ul><li>${gimic(C.nuit,14)}Toutes les aides de votre territoire</li><li>${gimic(C.nuit,14)}Fiches claires et liens officiels</li><li>${gimic(C.nuit,14)}Calendrier et rappels par e-mail</li></ul><a class="btn btn-secondary" href="#q1">Trouver mes aides</a></div>
+   <div class="offer" style="background:var(--blanc)"><h3>Découverte</h3><span class="price">0 €</span><p class="muted" style="margin:0">Pour tout le monde.</p><ul><li>${gimic(C.nuit,14)}Toutes les aides de votre territoire</li><li>${gimic(C.nuit,14)}Fiches claires et liens officiels</li><li>${gimic(C.nuit,14)}Calendrier et rappels dans votre agenda</li></ul><a class="btn btn-secondary" href="#q1">Trouver mes aides</a></div>
    <div class="offer" style="background:var(--blanc)"><h3>Assistant <span class="tag soon">BIENTÔT</span></h3><span class="price">Prix à définir</span><p class="muted" style="margin:0">Pour monter vos dossiers vous-même, guidé.</p><ul><li>${gimic(C.nuit,14)}Textes rédigés avec vous, section par section</li><li>${gimic(C.nuit,14)}Budget équilibré au centime</li><li>${gimic(C.nuit,14)}Vérification des pièces avant dépôt</li></ul><a class="btn btn-secondary" href="#compte">Être prévenu·e</a></div>
    <div class="offer dark"><h3>Accompagnement <span class="tag">AU MOIS</span></h3><span class="price">Prix à définir</span><p class="muted" style="margin:0">Sans engagement, avec l'équipe HopHopHop.</p><ul><li>${gimic(C.creme,14)}Un point mensuel sur vos prochaines aides</li><li>${gimic(C.creme,14)}Relecture de vos dossiers avant dépôt</li><li>${gimic(C.creme,14)}L'assistant inclus</li></ul><a class="btn btn-ghost-dark" href="#compte">Être accompagné·e</a></div>
   </div></div></section>${footer()}`;
@@ -74,24 +79,31 @@ function vAccueil(){
 function dlRow(a){const st=statusOf(a),d=parse(a.prochaine_date_limite);return `<a class="dlrow" href="#aide-${a.id}"><div class="date"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${MOIS[d.getMonth()]}</small></div><div style="min-width:0"><div class="org">${esc(orgName(a))}</div><div class="t">${esc(a.programme)}</div></div><div class="m mono muted" style="font-size:13px">${esc(shortMontant(a))}</div><div class="cd">${stHTML(st)}${barHTML(st)}</div></a>`;}
 function shortMontant(a){let m=(a.montant_resume||'').replace(/^Indicatif\s*:\s*/i,'').split(/\.\s/)[0];return m.length>52?m.slice(0,50).replace(/[ ,;.(]+\S*$/,'')+'…':m;}
 
+let RETOUR=false;// vrai quand on modifie une réponse depuis la liste des aides
 function qStep1(){
   const d=S.dep?depObj(S.dep):null;
   return `<form class="qcard" id="q1form" autocomplete="off"><div class="qhead"><span class="eyebrow">Étape 1 sur 3</span><span class="demo">30 SECONDES</span></div><div class="progress"><i class="on"></i><i></i><i></i></div>
   <h2>Où êtes-vous installé·e&nbsp;?</h2>
-  <div class="field"><label for="depInput" class="demo" style="display:block;margin-bottom:6px">VOTRE DÉPARTEMENT</label><input id="depInput" placeholder="Tapez un nom ou un numéro, ex. 34" value="${d?esc(d.code+' · '+d.nom):''}" aria-autocomplete="list"><div class="suggest" id="sugg" hidden></div></div>
+  <div class="field"><label for="depInput" class="demo" style="display:block;margin-bottom:6px">VOTRE DÉPARTEMENT</label><input id="depInput" placeholder="Nom ou numéro, ex. 34" value="${d?esc(d.code+' · '+d.nom):''}" aria-autocomplete="list"><div class="suggest" id="sugg" hidden></div></div>
   <div class="quick">${['34','31','75','69','33'].map(c=>{const x=depObj(c);return x?`<button type="button" class="chip" data-dep="${c}" aria-pressed="${S.dep===c}">${c} · ${esc(x.nom)}</button>`:'';}).join('')}</div>
-  <button class="btn btn-primary" type="submit" ${S.dep?'':'disabled'} id="q1next">Continuer →</button>
+  <button class="btn btn-primary" type="submit" id="q1next">${RETOUR?'Enregistrer et revenir à mes aides':'Continuer →'}</button><p class="aierr" id="q1err" role="alert" hidden>Choisissez votre département dans la liste.</p>
   <span class="muted" style="font-size:14px">Ensuite : qui vous êtes, puis votre projet.</span></form>`;
 }
 function bindQ1(){
   const f=document.getElementById('q1form');if(!f)return;const inp=f.querySelector('#depInput'),sg=f.querySelector('#sugg');
-  const pick=c=>{S.dep=c;save();const d=depObj(c);inp.value=c+' · '+d.nom;sg.hidden=true;f.querySelector('#q1next').disabled=false;f.querySelectorAll('[data-dep]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dep===c));};
+  const pick=c=>{S.dep=c;save();const d=depObj(c);inp.value=c+' · '+d.nom;sg.hidden=true;f.querySelector('#q1err').hidden=true;f.querySelectorAll('[data-dep]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dep===c));};
   inp.addEventListener('input',()=>{const q=inp.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');if(!q){sg.hidden=true;return;}
     const m=DB.departements.filter(d=>d.code.toLowerCase().startsWith(q)||d.nom.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q)).slice(0,8);
     sg.innerHTML=m.map(d=>`<button type="button" data-c="${d.code}"><span><b class="mono">${d.code}</b> · ${esc(d.nom)}</span><span class="muted" style="font-size:13px">${esc(d.region)}</span></button>`).join('')||'<div style="padding:12px 16px" class="muted">Aucun département trouvé</div>';sg.hidden=false;});
-  sg.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)pick(b.dataset.c);});
+  sg.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){pick(b.dataset.c);f.querySelector('#q1next').focus();}});
+  inp.addEventListener('focus',()=>inp.select());
+  inp.addEventListener('keydown',e=>{const b=sg.querySelector('button');if(e.key==='ArrowDown'&&!sg.hidden&&b){e.preventDefault();b.focus();}else if(e.key==='Escape')sg.hidden=true;});
+  sg.addEventListener('keydown',e=>{const b=document.activeElement;if(e.key==='ArrowDown'&&b.nextElementSibling){e.preventDefault();b.nextElementSibling.focus();}else if(e.key==='ArrowUp'){e.preventDefault();(b.previousElementSibling||inp).focus();}else if(e.key==='Escape'){sg.hidden=true;inp.focus();}});
   f.querySelectorAll('[data-dep]').forEach(b=>b.addEventListener('click',()=>pick(b.dataset.dep)));
-  f.addEventListener('submit',e=>{e.preventDefault();if(S.dep)location.hash='q2';});
+  f.addEventListener('submit',e=>{e.preventDefault();
+    if(!sg.hidden){const b=sg.querySelector('[data-c]');if(b)pick(b.dataset.c);}// Entrée valide la première proposition
+    const d=S.dep&&depObj(S.dep);if(!d||inp.value!==d.code+' · '+d.nom){f.querySelector('#q1err').hidden=false;inp.focus();return;}
+    location.hash=RETOUR?'resultats':'q2';});
 }
 
 /* ---------- Questionnaire 2 et 3 ---------- */
@@ -99,36 +111,38 @@ function vQuiz(step){
   const d=depObj(S.dep||'34');
   const multi=step===3, opts=step===2?PROFILS:PROJETS, sel=step===2?(S.profil?[S.profil]:[]):S.projets;
   return `<div class="filet"><i></i><i></i><i></i><i></i><i></i></div><header class="topnav"><div class="wrap"><a class="brand" href="#accueil">${gimic(C.nuit,26)}Bòrd Sub</a><a href="#accueil" class="muted" style="margin-left:auto;font-weight:500">${esc(d.nom)} (${d.code}) · modifier</a></div></header>
-  <div class="wrap"><div class="quiz"><div class="qhead"><span class="eyebrow">Étape ${step} sur 3</span><span class="demo">${step===2?'ENCORE 2 QUESTIONS':'DERNIÈRE QUESTION'}</span></div><div class="progress"><i class="on"></i><i class="on"></i><i class="${step===3?'on':''}"></i></div>
+  <div class="wrap"><div class="quiz"><div class="qhead"><span class="eyebrow">Étape ${step} sur 3</span><span class="demo">${step===2?'ENCORE 1 QUESTION APRÈS':'DERNIÈRE QUESTION'}</span></div><div class="progress"><i class="on"></i><i class="on"></i><i class="${step===3?'on':''}"></i></div>
   <h1>${step===2?'Vous êtes…':'Votre projet'}</h1><p class="muted" style="margin:0;font-size:18px">${step===2?'Choisissez ce qui vous décrit le mieux. Vous pourrez changer plus tard.':'Plusieurs choix possibles. Sans choix, vous voyez toutes vos aides.'}</p>
   <div class="choices" role="group" aria-label="${step===2?'Profil':'Projet'}">${opts.map(o=>{const on=sel.includes(o[0]);return `<button type="button" class="choice" data-v="${o[0]}" aria-pressed="${on}"><span class="ch-top">${gimic(on?C.creme:C.nuit,22)}<span class="ck"></span></span><b>${esc(o[1])}</b><span class="d">${esc(o[2])}</span></button>`;}).join('')}</div>
-  <div class="quiznav"><a class="linkbtn" href="#${step===2?'accueil':'q2'}" style="text-decoration:none">← Retour</a><a class="btn btn-primary" href="#${step===2?'q3':'resultats'}">${step===2?'Continuer →':'Voir mes aides →'}</a></div></div></div>`;
+  <div class="quiznav"><a class="linkbtn" href="#${RETOUR?'resultats':step===2?'accueil':'q2'}" style="text-decoration:none">← Retour</a><a class="btn btn-primary" href="#${step===2&&!RETOUR?'q3':'resultats'}">${RETOUR?'Revenir à mes aides':step===2?'Continuer →':'Voir mes aides →'}</a></div></div></div>`;
 }
 function bindQuiz(step){
   document.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;
     if(step===2){S.profil=S.profil===v?null:v;}else{S.projets=S.projets.includes(v)?S.projets.filter(x=>x!==v):[...S.projets,v];}
-    save();render();}));
+    save();render(true);}));
 }
 
 /* ---------- Résultats ---------- */
-let F={statut:new Set(['ouverte','bientot','perm','verif']),org:new Set(),q:'',shown:12};
+const F0=()=>({statut:new Set(['ouverte','bientot','perm','verif']),org:new Set(),q:'',shown:12});
+let F=F0(),FOPEN=false;
 function vResultats(){
   const dep=S.dep||'34',d=depObj(dep);
   let base=aidesDuDep(dep).filter(matchProjets);
   const orgs={};base.forEach(a=>{const o=orgName(a);orgs[o]=(orgs[o]||0)+1;});
-  const q=F.q.trim().toLowerCase();
-  let list=sortAides(base.filter(a=>{const st=statusOf(a);if(!F.statut.has(st.k==='verif'?'perm':st.k))return false;if(F.org.size&&!F.org.has(orgName(a)))return false;if(q&&!(a.programme+' '+a.description+' '+a.type_projet+' '+a.organisme).toLowerCase().includes(q))return false;return true;}));
+  const q=sansAcc(F.q.trim()),nf=F.org.size+S.projets.length+(F.statut.size!==4||F.statut.has('fermee')?1:0);
+  let list=sortAides(base.filter(a=>{const st=statusOf(a);if(!F.statut.has(st.k==='verif'?'perm':st.k))return false;if(F.org.size&&!F.org.has(orgName(a)))return false;if(q&&!sansAcc(a.programme+' '+a.description+' '+a.type_projet+' '+orgName(a)).includes(q))return false;return true;}));
   const prof=PROFILS.find(p=>p[0]===S.profil), proj=S.projets.map(p=>PROJETS.find(x=>x[0]===p)[1].toLowerCase());
   const titre=`${base.length} aides ${proj.length===1?'pour '+proj[0].replace(/^créer/,'créer'):'pour vous'}`;
   const cnt=k=>base.filter(a=>{const s=statusOf(a).k;return k==='perm'?(s==='perm'||s==='verif'):s===k;}).length;
-  return nav('aides')+`<div class="summary"><div class="wrap"><div class="ans"><span class="demo" style="font-weight:600">VOS RÉPONSES</span><a class="chip" href="#accueil">${esc(d.nom)} (${d.code}) ✎</a><a class="chip" href="#q2">${esc(prof?prof[1]:'Profil : tous')} ✎</a><a class="chip" href="#q3">${esc(proj.length?S.projets.map(p=>PROJETS.find(x=>x[0]===p)[1]).join(', '):'Tous les projets')} ✎</a></div>
-  <h1>${esc(titre)}</h1><p class="muted" style="margin:0">Aides nationales, de la DRAC ${esc(d.region)} et de la Région ${esc(d.region)}. Base vérifiée le 21/11/2026.</p></div></div>
-  <div class="wrap results"><aside class="facets" aria-label="Filtres">
+  return nav('aides')+`<div class="summary"><div class="wrap"><div class="ans"><span class="demo" style="font-weight:600">VOS RÉPONSES</span><a class="chip" data-edit href="#q1">${esc(d.nom)} (${d.code}) ✎</a><a class="chip" data-edit href="#q2">${esc(prof?prof[1]:'Profil : tous')} ✎</a><a class="chip" data-edit href="#q3">${esc(proj.length?S.projets.map(p=>PROJETS.find(x=>x[0]===p)[1]).join(', '):'Tous les projets')} ✎</a></div>
+  <h1>${esc(titre)}</h1><p class="muted" style="margin:0">Aides nationales, de la DRAC ${esc(d.region)} et de la Région ${esc(d.region)}. Base vérifiée le ${verifLe()}.</p></div></div>
+  <div class="wrap results"><aside class="facets ${FOPEN?'open':''}" id="facets" aria-label="Filtres">
    <div class="facet"><h3>Type de projet</h3>${PROJETS.map(p=>{const n=aidesDuDep(dep).filter(a=>p[3].test(a.type_projet+' '+a.programme+' '+a.description)).length;return `<label><input type="checkbox" data-proj="${p[0]}" ${S.projets.includes(p[0])?'checked':''}>${esc(p[1])}<span class="c">${n}</span></label>`;}).join('')}</div>
-   <div class="facet"><h3>Statut</h3>${[['ouverte','Ouvertes en ce moment'],['bientot','Ferment dans 14 jours'],['perm','Permanentes, à vérifier'],['fermee','Fermées pour l\'instant']].map(([k,l])=>`<label><input type="checkbox" data-st="${k}" ${F.statut.has(k)?'checked':''}>${l}<span class="c">${cnt(k)}</span></label>`).join('')}</div>
+   <div class="facet"><h3>Statut</h3>${[['ouverte','Ouvertes en ce moment'],['bientot','Ferment dans 14 jours'],['perm','Permanentes ou à vérifier'],['fermee','Fermées pour l\'instant']].map(([k,l])=>`<label><input type="checkbox" data-st="${k}" ${F.statut.has(k)?'checked':''}>${l}<span class="c">${cnt(k)}</span></label>`).join('')}</div>
    <div class="facet"><h3>Financeur</h3>${Object.entries(orgs).sort((a,b)=>b[1]-a[1]).map(([o,n])=>`<label><input type="checkbox" data-org="${esc(o)}" ${F.org.has(o)?'checked':''}>${esc(o)}<span class="c">${n}</span></label>`).join('')}</div>
-  </aside><div class="list"><div class="listhead"><div class="search"><input id="q" type="search" placeholder="Rechercher : festival, disque, résidence…" value="${esc(F.q)}" aria-label="Rechercher une aide"></div><span class="muted" style="font-size:14px">${list.length} affichée${list.length>1?'s':''} · par date limite</span></div>
-  ${list.length?list.slice(0,F.shown).map((a,i)=>cardHTML(a,i===0&&statusOf(a).k==='bientot')).join(''):'<div class="empty">Aucune aide avec ces filtres. Essayez d\'en retirer un.</div>'}
+   ${nf?'<button class="btn btn-secondary" data-raz>Effacer les filtres</button>':''}
+  </aside><div class="list"><div class="listhead"><button class="btn btn-secondary fbtn" id="fbtn" aria-expanded="${FOPEN}" aria-controls="facets">${FOPEN?'Fermer les filtres':'Filtres'}${nf?` · ${nf}`:''}</button><div class="search"><input id="q" type="search" placeholder="Rechercher : festival, disque, résidence…" value="${esc(F.q)}" aria-label="Rechercher une aide"></div><span class="muted" style="font-size:14px">${list.length} sur ${base.length} · les plus urgentes d'abord</span></div>
+  ${list.length?list.slice(0,F.shown).map((a,i)=>cardHTML(a,i===0&&statusOf(a).k==='bientot')).join(''):'<div class="empty"><p style="margin:0 0 16px">Aucune aide ne correspond à cette recherche.</p><button class="btn btn-secondary" data-raz>Effacer la recherche et les filtres</button></div>'}
   ${list.length>F.shown?`<button class="btn btn-secondary more" id="more">Voir ${Math.min(12,list.length-F.shown)} aides de plus</button>`:''}</div></div>${footer()}`;
 }
 function cardHTML(a,hl){const st=statusOf(a),on=S.suivies.includes(a.id);
@@ -136,13 +150,16 @@ function cardHTML(a,hl){const st=statusOf(a),on=S.suivies.includes(a.id);
   <h3>${esc(a.programme)}</h3>${a.description?`<p>${esc(a.description.length>150?a.description.slice(0,148)+'…':a.description)}</p>`:''}
   <div class="foot"><div class="kv"><small>MONTANT</small><b>${esc(shortMontant(a)||'Selon le projet')}</b></div><div class="kv"><small>DATE LIMITE</small><b class="mono">${a.prochaine_date_limite?fmtDate(a.prochaine_date_limite):'—'}</b></div><div class="cd">${stHTML(st)}${barHTML(st)}</div></div></a>`;}
 function bindResultats(){
-  document.querySelectorAll('[data-st]').forEach(i=>i.addEventListener('change',()=>{i.checked?F.statut.add(i.dataset.st):F.statut.delete(i.dataset.st);render();}));
-  document.querySelectorAll('[data-proj]').forEach(i=>i.addEventListener('change',()=>{const v=i.dataset.proj;S.projets=i.checked?[...new Set([...S.projets,v])]:S.projets.filter(x=>x!==v);F.org.clear();F.shown=12;save();render();}));
-  document.querySelectorAll('[data-org]').forEach(i=>i.addEventListener('change',()=>{i.checked?F.org.add(i.dataset.org):F.org.delete(i.dataset.org);render();}));
-  const q=document.getElementById('q');if(q){q.addEventListener('input',()=>{F.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{render();const n=document.getElementById('q');n.focus();n.setSelectionRange(n.value.length,n.value.length);},250);});}
+  document.getElementById('fbtn').addEventListener('click',()=>{FOPEN=!FOPEN;render(true);});
+  document.querySelectorAll('[data-raz]').forEach(b=>b.addEventListener('click',()=>{F=F0();S.projets=[];save();render(true);}));
+  document.querySelectorAll('[data-st]').forEach(i=>i.addEventListener('change',()=>{i.checked?F.statut.add(i.dataset.st):F.statut.delete(i.dataset.st);render(true);}));
+  document.querySelectorAll('[data-proj]').forEach(i=>i.addEventListener('change',()=>{const v=i.dataset.proj;S.projets=i.checked?[...new Set([...S.projets,v])]:S.projets.filter(x=>x!==v);F.org.clear();F.shown=12;save();render(true);}));
+  document.querySelectorAll('[data-org]').forEach(i=>i.addEventListener('change',()=>{i.checked?F.org.add(i.dataset.org):F.org.delete(i.dataset.org);render(true);}));
+  const q=document.getElementById('q');if(q){q.addEventListener('input',()=>{F.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{render(true);},250);});}
   const m=document.getElementById('more');if(m)m.addEventListener('click',()=>{F.shown+=12;render(true);});
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(!b)return;e.preventDefault();e.stopPropagation();const id=b.dataset.follow;S.suivies=S.suivies.includes(id)?S.suivies.filter(x=>x!==id):[...S.suivies,id];save();render(true);});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(!b)return;e.preventDefault();e.stopPropagation();const id=b.dataset.follow;S.suivies=S.suivies.includes(id)?S.suivies.filter(x=>x!==id):[...S.suivies,id];save();render(true);toast(S.suivies.includes(id)?'Aide ajoutée à votre calendrier.':'Aide retirée de votre calendrier.');});
+document.addEventListener('click',e=>{if(e.target.closest('[data-edit]'))RETOUR=true;},true);
 
 /* ---------- Fiche ---------- */
 function vFiche(id){
@@ -150,21 +167,21 @@ function vFiche(id){
   const st=statusOf(a),on=S.suivies.includes(a.id);
   const pieces=(a.pieces_a_fournir||'').replace(/^.*?:\s*/,'').replace(/\)\.?$/,'').split(/[,;]\s*/).map(s=>s.trim()).filter(s=>s.length>2&&s.length<90);
   const sec=(t,v)=>v?`<section><h2>${t}</h2><p>${esc(v)}</p></section>`:'';
-  return nav('aides')+`<div class="wrap"><div class="crumb"><a href="#resultats">Mes aides</a> / ${esc(orgName(a))}</div>
+  return nav('aides')+`<div class="wrap"><div class="crumb"><a href="#resultats">← Retour aux aides</a></div>
   <div class="fiche-h"><span class="eyebrow">${esc(orgName(a))} · ${esc(a.type_projet)}</span><h1>${esc(a.programme)}</h1>
-  <div class="keys"><div><span class="demo">MONTANT</span><b>${esc((a.montant_resume||'Selon le projet').replace(/^Indicatif\s*:\s*/i,''))}</b></div><div><span class="demo">DATE LIMITE</span><b class="mono">${a.prochaine_date_limite?fmtDate(a.prochaine_date_limite):'Pas de date fixe'}</b>${stHTML(st)}</div><div><span class="demo">DÉPÔT</span><b style="font-family:var(--f-text);font-size:17px">${esc((a.mode_depot||'Voir la fiche officielle').replace(/\s*\(.*$/,''))}</b></div></div></div>
+  <div class="keys"><div><span class="demo">MONTANT</span><b>${esc((a.montant_resume||'Selon le projet').replace(/^Indicatif\s*:\s*/i,''))}</b></div><div><span class="demo">${a.prochaine_date_limite&&days(a.prochaine_date_limite)<0?'DERNIÈRE DATE CONNUE':'DATE LIMITE'}</span><b class="mono">${a.prochaine_date_limite?fmtDate(a.prochaine_date_limite):'Pas de date fixe'}</b>${stHTML(st)}</div><div><span class="demo">DÉPÔT</span><b style="font-family:var(--f-text);font-size:17px">${esc((a.mode_depot||'Voir la fiche officielle').replace(/\s*\(.*$/,''))}</b></div></div></div>
   <div class="fiche-cols"><article>${sec('Pour qui ?',a.beneficiaires)}${sec('Ce qui est financé',a.description)}${sec('Calendrier',a.calendrier)}${sec('Conditions',a.conditions_cles)}
-  ${pieces.length?`<section><h2>Pièces à fournir</h2><ul class="pieces">${pieces.map((p,i)=>`<li><label><input type="checkbox" id="pc-${a.id}-${i}">${esc(p.charAt(0).toUpperCase()+p.slice(1))}</label></li>`).join('')}</ul><p class="muted" style="font-size:14px;margin-top:10px">Liste à confirmer sur la fiche officielle. Cochez ce que vous avez déjà.</p></section>`:''}</article>
-  <aside class="aside"><span class="demo">${a.prochaine_date_limite?'FERME LE '+fmtDate(a.prochaine_date_limite):'SANS DATE LIMITE FIXE'}</span>${stHTML(st)}${barHTML(st)}
-  <button class="btn btn-primary" data-follow="${a.id}" aria-pressed="${on}">${on?'★ Aide suivie':'☆ Suivre cette aide'}</button>
+  ${pieces.length?`<section><h2>Pièces à fournir</h2><ul class="pieces">${pieces.map((p,i)=>`<li><label><input type="checkbox" data-coche="${esc(a.id+'|'+p)}" ${(S.coches||{})[a.id+'|'+p]?'checked':''}>${esc(p.charAt(0).toUpperCase()+p.slice(1))}</label></li>`).join('')}</ul><p class="muted" style="font-size:14px;margin-top:10px">Liste à confirmer sur la fiche officielle. Cochez ce que vous avez déjà : c'est gardé en mémoire.</p></section>`:''}</article>
+  <aside class="aside"><b>${dlLab(a)}</b>${stHTML(st)}${barHTML(st)}
+  <a class="btn btn-primary" href="#nouveau-${a.id}">${S.dossiers.some(d=>d.aide===a.id&&!['déposé','accepté','refusé'].includes(d.statut))?'Reprendre mon dossier →':'Monter mon dossier →'}</a>
+  <span class="muted" style="font-size:14px">Textes, budget et pièces, étape par étape.</span>
+  <button class="btn btn-secondary" data-follow="${a.id}" aria-pressed="${on}">${on?'★ Dans mon calendrier':'☆ Suivre dans mon calendrier'}</button>
   ${a.url_officielle?`<a class="btn btn-secondary" href="${esc(a.url_officielle)}" target="_blank" rel="noopener">Site officiel ↗</a>`:''}
-  <div class="soonbox"><span class="eyebrow" style="font-size:10px">Assistant</span>Textes, budget équilibré, pièces vérifiées avant le dépôt.<a class="linkarrow" href="#nouveau-${a.id}" style="color:var(--prune)">Monter ce dossier →</a></div>
   <hr><div><b style="font-size:15px">Besoin d'un coup de main ?</b><br><a href="#offres" style="color:var(--prune);font-weight:600;font-size:14px;text-decoration:none">Accompagnement HopHopHop au mois →</a></div>
   <hr><span class="muted" style="font-size:13px">Vérifiée le ${esc((a.date_derniere_verification||'').split('-').reverse().join('/'))} sur la page officielle.</span></aside></div></div>${footer()}`;
 }
 
 /* ---------- Calendrier (espace connecté) ---------- */
-function side(active){return `<aside class="side"><a class="brand" href="#accueil" style="background:none">${gimic(C.creme,26)}Bòrd Sub</a>${[['resultats','Aides','aides'],['calendrier','Calendrier','cal'],['dossiers','Mes dossiers','dos'],['structure','Ma structure','str']].map(([h,l,k])=>`<a href="#${h}" class="${k===active?'on':''}">${k===active?gimic(C.creme,16):'<span class="sp"></span>'}${l}</a>`).join('')}<div class="foot"><small>MODE AUTONOME</small>Rattacher à Bòrd Pro</div></aside>`;}
 function vCalendrier(){
   const list=S.suivies.map(id=>DB.aides.find(a=>a.id===id)).filter(Boolean);
   const dated=list.filter(a=>a.prochaine_date_limite&&days(a.prochaine_date_limite)>=0).sort((a,b)=>a.prochaine_date_limite.localeCompare(b.prochaine_date_limite)), other=list.filter(a=>!dated.includes(a));
@@ -172,21 +189,29 @@ function vCalendrier(){
   for(const a of dated){const d=parse(a.prochaine_date_limite),m=MOISL[d.getMonth()]+' '+d.getFullYear();if(m!==cur){html+=`<div class="month">${m.toUpperCase()}</div>`;cur=m;}const st=statusOf(a);
     html+=`<a class="calrow ${st.k==='bientot'?'urgent':''}" href="#aide-${a.id}"><div class="date"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${MOIS[d.getMonth()]}</small></div><div style="min-width:0"><div class="org">${esc(orgName(a))}</div><div class="t">${esc(a.programme)}</div></div><div class="cd">${stHTML(st)}${barHTML(st)}</div></a>`;}
   if(other.length){html+=`<div class="month">SANS DATE FIXE</div>`+other.map(a=>{const st=statusOf(a);return `<a class="calrow" href="#aide-${a.id}"><div class="date"><b>—</b></div><div style="min-width:0"><div class="org">${esc(orgName(a))}</div><div class="t">${esc(a.programme)}</div></div><div class="cd">${stHTML(st)}</div></a>`;}).join('');}
-  return `<div class="filet"><i></i><i></i><i></i><i></i><i></i></div><div class="app">${side('cal')}<main class="main wrap" style="max-width:none">
-  <div class="sechead" style="margin:0"><div><span class="demo">${list.length} AIDE${list.length>1?'S':''} SUIVIE${list.length>1?'S':''} · EXEMPLE</span><h1>Mes dates limites</h1></div><button class="btn btn-secondary" id="ics">Ajouter à mon agenda</button></div>
-  <div class="toggle"><button class="switch" role="switch" aria-checked="${S.rappel}" id="rappel" aria-label="Rappel par e-mail"></button><span style="flex:1">Rappel par e-mail 7 jours avant chaque date limite</span></div>
-  <div id="icsmsg" class="ok" hidden>Dans l'appli, ce bouton ajoutera vos dates à Google Agenda ou Apple Calendrier.</div>
-  ${html||'<div class="empty">Vous ne suivez aucune aide pour l\'instant. <a href="#resultats">Trouver des aides</a></div>'}</main></div>`;
+  return `${nav('cal')}<div class="page"><main class="main wrap">
+  <div class="sechead" style="margin:0"><div><span class="demo">${list.length} AIDE${list.length>1?'S':''} SUIVIE${list.length>1?'S':''}</span><h1>Mes dates limites</h1></div>${dated.length?'<button class="btn btn-primary" id="ics">Ajouter à mon agenda</button>':''}</div>
+  ${dated.length?'<p class="muted" style="margin:0">Le fichier s\'ouvre dans Calendrier (Apple), Google Agenda ou Outlook, avec un rappel 7 jours avant chaque date.</p>':''}
+  ${html||'<div class="empty"><p style="margin:0 0 16px">Suivez une aide avec ☆ Suivre : sa date limite apparaîtra ici.</p><a class="btn btn-primary" href="#resultats">Trouver des aides →</a></div>'}</main></div>`;
 }
-function bindCal(){const r=document.getElementById('rappel');if(r)r.addEventListener('click',()=>{S.rappel=!S.rappel;save();r.setAttribute('aria-checked',S.rappel);});const i=document.getElementById('ics');if(i)i.addEventListener('click',()=>{document.getElementById('icsmsg').hidden=false;});}
+function bindCal(){const i=document.getElementById('ics');if(i)i.addEventListener('click',()=>{telecharger('bord-sub-dates-limites.ics',icsDates(),'text/calendar;charset=utf-8');toast('Fichier téléchargé : ouvrez-le pour ajouter les dates.');});}
+function icsDates(){const t=x=>String(x||'').replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\r?\n/g,'\\n'),jour=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+ const plie=l=>{const o=[];while(l.length>36){o.push(l.slice(0,36));l=' '+l.slice(36);}o.push(l);return o.join('\r\n');};
+ const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bord Sub//FR','CALSCALE:GREGORIAN'];
+ for(const a of S.suivies.map(id=>DB.aides.find(x=>x.id===id)).filter(a=>a&&a.prochaine_date_limite&&days(a.prochaine_date_limite)>=0)){const d=parse(a.prochaine_date_limite),f=new Date(d);f.setDate(f.getDate()+1);
+  L.push('BEGIN:VEVENT',`UID:${a.id}-${a.prochaine_date_limite}@bord-sub`,`DTSTAMP:${now}`,`DTSTART;VALUE=DATE:${jour(d)}`,`DTEND;VALUE=DATE:${jour(f)}`,`SUMMARY:${t('Date limite · '+orgName(a)+' · '+a.programme)}`);
+  if(a.url_officielle)L.push(`URL:${a.url_officielle}`);
+  L.push('BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${t('Dans 7 jours : '+a.programme)}`,'TRIGGER:-P7D','END:VALARM','END:VEVENT');}
+ L.push('END:VCALENDAR');return L.map(plie).join('\r\n')+'\r\n';}
 
 /* ---------- Compte ---------- */
 function vCompte(){
   const d=depObj(S.dep||'34');
-  return nav('')+`<div class="wrap acct"><div><h1>Gardez vos aides et vos dates.</h1><ul><li>${gimic(C.nuit,18)}Suivez les aides qui vous intéressent, au même endroit.</li><li>${gimic(C.nuit,18)}Recevez un e-mail avant chaque date limite.</li><li>${gimic(C.nuit,18)}Bientôt : montez vos dossiers avec l'assistant.</li></ul></div>
+  return nav('')+`<div class="wrap acct"><div><h1>Gardez vos aides et vos dates.</h1><ul><li>${gimic(C.nuit,18)}Suivez les aides qui vous intéressent, au même endroit.</li><li>${gimic(C.nuit,18)}Ajoutez les dates limites à votre agenda.</li><li>${gimic(C.nuit,18)}Montez vos dossiers étape par étape.</li></ul></div>
   <form class="acard" id="acct"><h2 style="font-size:26px">Créer mon compte</h2><label for="mail">Votre adresse e-mail<input id="mail" type="email" required placeholder="nom@structure.fr"></label>
   <label for="depsel">Votre département<select id="depsel">${DB.departements.map(x=>`<option value="${x.code}" ${x.code===d.code?'selected':''}>${x.code} · ${esc(x.nom)}</option>`).join('')}</select></label>
-  <button class="btn btn-primary" type="submit">Recevoir mon lien de connexion</button><div class="ok" id="sent" hidden>C'est un prototype : aucun e-mail n'est envoyé. Dans l'appli, vous recevriez ici votre lien de connexion.</div>
+  <button class="btn btn-primary" type="submit">Recevoir mon lien de connexion</button><div class="ok" id="sent" hidden>Les comptes ne sont pas encore ouverts : aucun e-mail n'est envoyé. En attendant, tout est gardé sur cet ordinateur.</div>
   <span class="muted" style="font-size:14px">Pas de mot de passe à retenir : on vous envoie un lien par e-mail.</span><hr style="border:0;border-top:1px solid var(--rule);width:100%"><span style="font-size:14px">Déjà sur Bòrd Pro ? Connectez-vous avec le même compte, vos informations vous suivent.</span></form></div>${footer()}`;
 }
 function bindCompte(){const f=document.getElementById('acct');if(f)f.addEventListener('submit',e=>{e.preventDefault();S.dep=f.querySelector('#depsel').value;save();document.getElementById('sent').hidden=false;});}
@@ -303,7 +328,7 @@ function secHTML(sec){const [a,b]=countSec(sec),al=sec.lic?licAlerts():[];
  const body=sec.lic?LICS.map(([n,l,desc])=>{const x=al.find(z=>z.n===n);return `<div class="licrow"><b>${l} <span class="muted" style="font-weight:400">· ${desc}</span></b>${x?`<span class="licalert ${x.niv}">${x.niv==='ko'?'Expirée':'Expire dans '+x.j+' j'}</span>`:''}<div class="sgrid">${fieldHTML(['lic'+n+'_num','Numéro','text','PLATESV-…'])}${fieldHTML(['lic'+n+'_date','Valable jusqu\'au','date'])}</div></div>`;}).join('')+'<p class="muted" style="margin:0;font-size:14px">Remplissez seulement les catégories que vous détenez.</p>':`<div class="sgrid">${fieldsOf(sec).map(fieldHTML).join('')}</div>`;
  return `<details class="sbloc" data-sec="${sec.id}" ${OPEN.has(sec.id)?'open':''}><summary><span class="t">${esc(sec.t)}</span>${al.length?`<span class="licalert ${al.some(x=>x.niv==='ko')?'ko':'warn'}">${al.length} alerte${al.length>1?'s':''}</span>`:''}<span class="cpt" data-cpt="${sec.id}">${a} champ${a>1?'s':''} sur ${b}</span><span class="bar"><i style="width:${b?Math.round(100*a/b):0}%"></i></span></summary><div class="sbody">${body}</div></details>`;}
 function vStructure(){const f=SF(),tot=SECTIONS_STR.reduce((s,x)=>{const [a,b]=countSec(x);return [s[0]+a,s[1]+b];},[0,0]),al=licAlerts(),docs=STR().docs,res=STR().res;
- return `<div class="filet"><i></i><i></i><i></i><i></i><i></i></div><div class="app">${side('str')}<main class="main wrap" style="max-width:none">
+ return `${nav('str')}<div class="page"><main class="main wrap">
  <div class="sechead" style="margin:0"><div><span class="demo" id="sttot">MA STRUCTURE · ${tot[0]} CHAMPS SUR ${tot[1]}</span><h1>${esc(f.nom||'Ma structure')}</h1></div></div>
  <div class="localnote"><b>Vos informations et fichiers restent sur cet ordinateur pour l'instant.</b> Aucune donnée n'est envoyée ailleurs, sauf à l'IA que vous connectez vous-même (rubrique « Mon IA »), au moment où vous lui demandez une rédaction, une analyse ou une relecture.</div>
  <div class="sblocs">${iaHTML()}</div>
@@ -432,7 +457,7 @@ const G_REGION=[
   tpl:r=>`Autour de la création, l'équipe mène ${r.actions||MK('les actions avec les publics')}, à ${r.lieux||MK('communes ou lieux')}.`}
 ];
 const grille=d=>d.aide==='REG-054'?G_REGION:makeGrille(famille(DB.aides.find(x=>x.id===d.aide)||{}));
-const groupes=G=>{const o=[];for(let i=0;i<G.length;i+=2)o.push(G.slice(i,i+2));return o;};
+const groupes=G=>{const o=[];for(let i=0;i<G.length;i+=1)o.push(G.slice(i,i+1));return o;};
 
 /* Réponses : Ma structure < 8 questions < réponses de la section */
 function prefillD(d){const f=SF(),o={...prefill()};const lic=LICS.filter(([n])=>f['lic'+n+'_num']).map(([n,l])=>`${l.toLowerCase()} (n° ${f['lic'+n+'_num']})`);
@@ -532,7 +557,7 @@ const ST_D=[['brouillon','Brouillon'],['en cours','En cours'],['pret','Prêt à 
 function statutEff(d){if(['déposé','accepté','refusé'].includes(d.statut))return d.statut;if(!radarOf(d).some(x=>x.niv==='bloquant'))return 'pret';return Object.values(d.txt).some(x=>(x.t||'').trim())||Object.values(d.q8||{}).some(Boolean)?'en cours':'brouillon';}
 function stPill(d){const s=statutEff(d),b=radarOf(d).filter(x=>x.niv==='bloquant').length;
  if(s==='déposé')return '<span class="pillst sent">DÉPOSÉ</span>';if(s==='accepté')return '<span class="pillst ready">ACCEPTÉ</span>';if(s==='refusé')return '<span class="pillst block">REFUSÉ</span>';
- return b?`<span class="pillst block">${b} BLOQUANT${b>1?'S':''}</span>`:'<span class="pillst ready">PRÊT À DÉPOSER</span>';}
+ return b?`<span class="pillst block">${b} POINT${b>1?'S':''} À RÉGLER</span>`:'<span class="pillst ready">PRÊT À DÉPOSER</span>';}
 const echeance=d=>(d.cadre&&d.cadre.echeance)||(DB.aides.find(x=>x.id===d.aide)||{}).prochaine_date_limite||'';
 
 /* Prompts préparés pour la future IA */
@@ -721,15 +746,15 @@ function vDossiers(){
  const L=S.dossiers.map(d=>({d,s:statutEff(d)})),cnt=k=>L.filter(x=>x.s===k).length,mont=S.dossiers.reduce((t,d)=>t+budgetTotals(d).aide,0);
  const ech=L.filter(x=>!['déposé','accepté','refusé'].includes(x.s)&&echeance(x.d)).sort((a,b)=>echeance(a.d).localeCompare(echeance(b.d)));
  const shown=L.filter(x=>FST==='tous'||x.s===FST);
- return `<div class="filet"><i></i><i></i><i></i><i></i><i></i></div><div class="app">${side('dos')}<main class="main wrap" style="max-width:none">
- <div class="sechead" style="margin:0"><div><span class="demo">LE PREMIER DOSSIER EST UN EXEMPLE</span><h1>Mes dossiers</h1></div></div>
- <div class="kpis"><div><small>DOSSIERS</small><b>${S.dossiers.length}</b></div><div><small>EN COURS</small><b>${cnt('en cours')+cnt('brouillon')}</b></div><div><small>PRÊTS À DÉPOSER</small><b>${cnt('pret')}</b></div><div><small>MONTANT DEMANDÉ</small><b>${eur(mont)}</b></div></div>
- <form class="newd" id="newd"><b>Monter un nouveau dossier pour</b><select id="newsel" aria-label="Aide">${sv.map(a=>`<option value="${a.id}">${esc(orgName(a))} · ${esc(a.programme.slice(0,60))}</option>`).join('')}</select><button class="btn btn-primary" type="submit">Commencer →</button></form>
- ${ech.length?`<div class="echs"><h2 class="sth" style="margin:0">Prochaines échéances</h2>${ech.slice(0,5).map(({d})=>{const e=echeance(d),n=days(e);return `<a class="echrow" href="#dossier-${d.id}-demarrage"><b class="mono">${fmtDate(e)}</b><span>${esc(d.titre)}</span>${n!=null&&n<0?'<span class="licalert ko">DÉPASSÉE</span>':n!=null&&n<=7?`<span class="licalert ko">URGENTE · ${n} J</span>`:`<span class="muted mono" style="font-size:13px">dans ${n} jours</span>`}</a>`;}).join('')}</div>`:''}
- <div class="choices filt" role="group" aria-label="Filtrer par statut">${[['tous','Tous'],...ST_D].map(([k,l])=>`<button type="button" class="chip" data-fst="${k}" aria-pressed="${FST===k}">${l}${k==='tous'?'':` · ${cnt(k)}`}</button>`).join('')}</div>
- <div class="dgrid">${shown.length?shown.map(({d})=>{const a=DB.aides.find(x=>x.id===d.aide)||{},st=statusOf(a),p=pctOf(d),e=echeance(d);return `<a class="dcard" href="#dossier-${d.id}-${d.cadre?'redaction':'demarrage'}"><div style="min-width:0;display:flex;flex-direction:column;gap:6px"><span class="org">${esc(orgName(a))}</span><b style="font-size:19px">${esc(d.titre)}</b><span class="muted" style="font-size:14px">${esc(a.programme||'')}</span><span>${stPill(d)}</span></div>
- <div class="jauge"><span class="demo">COMPLÉTUDE</span><b>${p} %</b><div class="bar"><i style="width:${p}%"></i></div></div><div class="cd" style="align-items:flex-start"><span class="demo">${e?'ÉCHÉANCE '+fmtDate(e):'SANS DATE FIXE'}</span>${stHTML(st)}${barHTML(st)}</div></a>`;}).join(''):'<div class="empty">Aucun dossier avec ce statut.</div>'}</div>
- <button class="linkbtn" id="reset" style="align-self:flex-start;color:var(--sec);font-weight:500;font-size:14px">Remettre l'exemple à zéro</button></main></div>`;}
+ return `${nav('dos')}<div class="page"><main class="main wrap">
+ <div class="sechead" style="margin:0"><div><h1>Mes dossiers</h1></div></div>
+ ${S.dossiers.length>2?`<div class="kpis"><div><small>DOSSIERS</small><b>${S.dossiers.length}</b></div><div><small>EN COURS</small><b>${cnt('en cours')+cnt('brouillon')}</b></div><div><small>PRÊTS À DÉPOSER</small><b>${cnt('pret')}</b></div><div><small>MONTANT DEMANDÉ</small><b>${eur(mont)}</b></div></div>`:''}
+ ${ech.length>1?`<div class="echs"><h2 class="sth" style="margin:0">Prochaines échéances</h2>${ech.slice(0,5).map(({d})=>{const e=echeance(d),n=days(e);return `<a class="echrow" href="#dossier-${d.id}-demarrage"><b class="mono">${fmtDate(e)}</b><span>${esc(d.titre)}</span>${n!=null&&n<0?'<span class="licalert ko">DÉPASSÉE</span>':n!=null&&n<=7?`<span class="licalert ko">URGENTE · ${n} J</span>`:`<span class="muted mono" style="font-size:13px">dans ${n} jours</span>`}</a>`;}).join('')}</div>`:''}
+ ${S.dossiers.length>2?`<div class="choices filt" role="group" aria-label="Filtrer par statut">${[['tous','Tous'],...ST_D].map(([k,l])=>`<button type="button" class="chip" data-fst="${k}" aria-pressed="${FST===k}">${l}${k==='tous'?'':` · ${cnt(k)}`}</button>`).join('')}</div>`:''}
+ <div class="dgrid">${shown.length?shown.map(({d})=>{const a=DB.aides.find(x=>x.id===d.aide)||{},st=statusOf(a),p=pctOf(d),e=echeance(d);return `<a class="dcard" href="#dossier-${d.id}-${d.cadre?'redaction':'demarrage'}"><div style="min-width:0;display:flex;flex-direction:column;gap:6px"><span class="org">${esc(orgName(a))}</span><b style="font-size:19px">${esc(d.titre)}</b><span class="muted" style="font-size:14px">${esc(a.programme||'')}</span><span style="display:flex;gap:8px;flex-wrap:wrap">${stPill(d)}${d.id==='d1'?'<span class="pillst">EXEMPLE</span>':''}</span></div>
+ <div class="jauge"><span class="demo">COMPLÉTUDE</span><b>${p} %</b><div class="bar"><i style="width:${p}%"></i></div></div><div class="cd" style="align-items:flex-start"><span class="demo">ÉCHÉANCE</span><b class="mono" style="font-size:15px">${e?fmtDate(e):'Sans date fixe'}</b>${e&&days(e)<0?'<span class="st fermee">Dépassée</span>':e?stHTML({k:days(e)<=14?'bientot':'ouverte',w:days(e)===0?"Aujourd'hui":'dans '+days(e)+' jour'+(days(e)>1?'s':'')}):''}</div></a>`;}).join(''):'<div class="empty">Aucun dossier avec ce statut.</div>'}</div>
+ ${sv.length?`<form class="newd" id="newd"><b>Monter un nouveau dossier pour</b><select id="newsel" aria-label="Aide">${sv.map(a=>`<option value="${a.id}">${esc(orgName(a))} · ${esc(a.programme.slice(0,60))}</option>`).join('')}</select><button class="btn btn-primary" type="submit">Commencer →</button></form>`:`<div class="newd"><span style="flex:1 1 260px"><b>Monter un nouveau dossier</b><br><span class="muted">Choisissez d'abord une aide, puis « Monter mon dossier ».</span></span><a class="btn btn-primary" href="#resultats">Choisir une aide →</a></div>`}
+ ${getD('d1')?'':'<!--'}<button class="linkbtn" id="reset" style="align-self:flex-start;color:var(--sec);font-weight:500;font-size:14px">Remettre l'exemple à zéro</button>${getD('d1')?'':'-->'}</main></div>`;}
 function bindDossiers(){const f=document.getElementById('newd');if(f)f.addEventListener('submit',e=>{e.preventDefault();const v=f.querySelector('#newsel').value;if(v)location.hash='nouveau-'+v;});
  document.querySelectorAll('[data-fst]').forEach(b=>b.addEventListener('click',()=>{FST=b.dataset.fst;render(true);}));
  const r=document.getElementById('reset');if(r)r.addEventListener('click',()=>{S.dossiers=[seedDossier(),...S.dossiers.filter(d=>d.id!=='d1')];save();render();});}
@@ -741,26 +766,24 @@ function vDossier(id,tab,sec){
  if(!d.cadre)tab='demarrage';
  const a=DB.aides.find(x=>x.id===d.aide)||{},st=statusOf(a),p=pctOf(d),R=radarOf(d),nb=R.filter(x=>x.niv==='bloquant').length,bt=budgetTotals(d),G=grille(d),GR=groupes(G),F=famOf(d);
  const grp=tab==='redaction'?(GR.find(g=>g.some(s=>s.id===sec))||GR[0]):null,cur=tab==='redaction'?'redaction-'+grp[0].id:tab,E=etapes(d),i=E.findIndex(x=>x[0]===cur);
- const T=[['demarrage','Démarrage',''],['questions','8 questions',`<span class="n ${Q8.every(([k])=>d.q8[k])?'ok':''}">${Q8.filter(([k])=>d.q8[k]).length}/8</span>`],['redaction','Rédaction',''],['budget','Budget',Math.abs(bt.ecart)<0.005&&bt.ch>0?'<span class="n ok">✓</span>':'<span class="n">!</span>'],['pieces','Pièces',''],['radar','Vérification',`<span class="n ${nb?'':'ok'}">${nb||'✓'}</span>`],['export','Export','']];
+ const secOk=x=>{const t=(d.txt[x.id]||{}).t||'';return !t.trim()?'':/\[À COMPLÉTER/.test(t)?'part':'ok';},nq=Q8.filter(([k])=>d.q8[k]).length,ns=G.filter(x=>secOk(x)==='ok').length,PM=piecesOf(d).filter(x=>!x.auto),np=PM.filter(x=>pieceOk(d,x)).length,bOk=Math.abs(bt.ecart)<0.005&&bt.ch>0,depo=['déposé','accepté','refusé'].includes(d.statut);
+ const T=[['demarrage','Démarrage',!!d.cadre,d.cadre?'Fait':'À faire'],['questions','Questions',nq===Q8.length,`${nq} sur ${Q8.length}`],['redaction','Rédaction',ns===G.length,`${ns} sur ${G.length}`],['budget','Budget',bOk,bOk?'Équilibré':bt.ch?'À équilibrer':'À faire'],['pieces','Pièces',np===PM.length,`${np} sur ${PM.length}`],['radar','Vérification',!nb,nb?`${nb} à régler`:'Rien à régler'],['export','Export',depo,depo?'Déposé':'']];
  let body='';
  if(tab==='demarrage')body=tDemarrage(d);else if(tab==='questions')body=tQuestions(d);else if(tab==='budget')body=tBudget(d);else if(tab==='pieces')body=tPieces(d);else if(tab==='radar')body=tRadar(d,R);else if(tab==='export')body=tExport(d,R);else body=tRedac(d,grp);
- const c=d.cadre||{},e=echeance(d);
- return `<div class="filet"><i></i><i></i><i></i><i></i><i></i></div><div class="app">${side('dos')}<main class="main wrap" style="max-width:none">
- <a href="#dossiers" class="muted" style="font-size:14px;text-decoration:none">← Mes dossiers</a>
- <div class="dhead"><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="org">${esc(orgName(a))} · ${esc(a.programme||'')}</span><h1>${esc(d.titre)}</h1>
- ${d.cadre?`<div class="cadre"><span>${esc(lab(TYPES_D,c.type))}</span><span>${esc(lab(PROJ_D,c.projet))}</span><span>${e?'Échéance '+fmtDate(e).toLowerCase():'Sans échéance'}</span><span>Grille ${d.aide==='REG-054'?'de la Région (détaillée)':esc(F.nom)}</span><a href="#dossier-${d.id}-demarrage">modifier</a></div>`:''}</div>
- <div class="dmeta"><div class="jauge" style="width:180px"><span class="demo">COMPLÉTUDE ${p} %</span><div class="bar"><i style="width:${p}%"></i></div></div><div class="cd" style="align-items:flex-start"><span class="demo">${a.prochaine_date_limite?'FERME LE '+fmtDate(a.prochaine_date_limite):'SANS DATE FIXE'}</span>${stHTML(st)}</div>${stPill(d)}</div></div>
- <nav class="tabs" aria-label="Étapes du dossier">${T.map(([k,l,n])=>`<a href="#dossier-${d.id}-${k}" class="${tab===k?'on':''}">${l}${n}</a>`).join('')}</nav>
- <ol class="steps" aria-label="Parcours">${E.map(([k,l],j)=>`<li class="${j===i?'on':j<i?'done':''}"><a href="#dossier-${d.id}-${k}" title="${esc(l)}"><span>${j+1}</span><em>${esc(l)}</em></a></li>`).join('')}</ol>
- <span class="demo">ÉTAPE ${i+1} SUR ${E.length} · ${esc(E[i][1]).toUpperCase()} · CHAQUE ÉTAPE S'ENREGISTRE TOUTE SEULE</span>
+ const e=echeance(d),ne=e?days(e):null;
+ return `${nav('dos')}<div class="page"><main class="main wrap">
+ <div class="dhead"><div class="dtit"><a href="#dossiers" class="back">← Mes dossiers</a><h1>${esc(d.titre)}</h1><a class="dprog" href="#aide-${d.aide}">${esc(orgName(a))} · ${esc(a.programme||'')}</a></div>
+ <div class="dmeta"><div class="jauge"><span>Rempli à <b>${p} %</b></span><div class="bar"><i style="width:${p}%"></i></div></div><div class="ech">${e?`<span>Échéance</span><b class="${ne<0?'late':''}">${fmtDate(e).toLowerCase()}${ne<0?' · dépassée':ne<=30?` · ${ne} j`:''}</b>`:'<span>Échéance</span><b>non fixée</b>'}</div></div></div>
+ <nav class="etapes" aria-label="Étapes du dossier"><ol>${T.map(([k,l,ok,info],j)=>`<li class="${tab===k?'on':''} ${ok?'fait':''}"><a href="#dossier-${d.id}-${k}" ${tab===k?'aria-current="step"':''}><span class="num">${ok?'✓':j+1}</span><span><b>${l}</b><small>${info}</small></span></a></li>`).join('')}</ol></nav>
+ ${tab==='redaction'?`<nav class="secpills" aria-label="Sections à rédiger">${G.map(x=>`<a href="#dossier-${d.id}-redaction-${x.id}" ${x.id===grp[0].id?'class="on" aria-current="true"':''}><span class="dotst ${secOk(x)}"></span>${esc(x.titre)}</a>`).join('')}</nav>`:''}
  ${body}
- ${tab==='demarrage'?'':`<div class="stepnav">${i>0?`<a class="btn btn-secondary" href="#dossier-${d.id}-${E[i-1][0]}">← Étape précédente</a>`:'<span></span>'}${i<E.length-1?`<a class="btn btn-secondary" href="#dossier-${d.id}-${E[i+1][0]}">Étape suivante →</a>`:''}</div>`}
+ ${tab==='demarrage'?'':`<div class="stepnav">${i>0?`<a class="btn btn-secondary" href="#dossier-${d.id}-${E[i-1][0]}">← Retour</a>`:'<span></span>'}<span class="muted saved">Enregistré automatiquement</span>${i<E.length-1?`<a class="btn ${tab==='redaction'&&PROPOSAL&&PROPOSAL.d===d.id&&PROPOSAL.s===grp[0].id?'btn-secondary':'btn-primary'}" href="#dossier-${d.id}-${E[i+1][0]}">Suivant : ${esc(E[i+1][1])} →</a>`:''}</div>`}
  </main></div>`;}
 
 function tDemarrage(d){const a=DB.aides.find(x=>x.id===d.aide)||{},c=d.cadre||{type:'aide',projet:devinerProjet(a),echeance:a.prochaine_date_limite||''},A=d.analyse||{},res=STR().res;
  const fic=(k,l,desc)=>{const x=A[k];return `<div class="prow"><div style="min-width:0"><b>${l}</b><div class="muted" style="font-size:14px;overflow-wrap:anywhere">${x?`${esc(x.name)} · ${x.nbcar?'texte lu : '+x.nbcar.toLocaleString('fr-FR')+' caractères':'texte non lu'}`:desc}</div></div><span class="st ${x?'ouverte':'perm'}">${x?ICON.ouverte+'Ajouté':'Facultatif'}</span><span class="pacts"><label class="btn btn-secondary">${x?'Remplacer':'Choisir un fichier'}<input type="file" hidden accept=".pdf,.docx,.txt,.md" data-afile="${k}"></label></span></div>`;};
  return `<div class="demar"><section class="card2"><h2>Cadrage</h2><p class="muted" style="margin:0">Trois questions pour choisir la bonne méthode et la bonne grille.</p>
- <div class="sgrid"><label class="sfield">Type de dossier<select id="c-type">${TYPES_D.map(([k,l])=>`<option value="${k}" ${k===c.type?'selected':''}>${l}</option>`).join('')}</select></label>
+ <div class="sgrid"><label class="sfield wide">Nom du dossier<input id="c-titre" value="${esc(d.titre)}" placeholder="Ex. Création 2027 · Les Veilleurs"></label><label class="sfield">Type de dossier<select id="c-type">${TYPES_D.map(([k,l])=>`<option value="${k}" ${k===c.type?'selected':''}>${l}</option>`).join('')}</select></label>
  <label class="sfield">Projet concerné<select id="c-projet">${PROJ_D.map(([k,l])=>`<option value="${k}" ${k===c.projet?'selected':''}>${l}</option>`).join('')}</select></label>
  <label class="sfield">Échéance<input type="date" id="c-ech" value="${esc(c.echeance||'')}"></label>
  <div class="sfield"><span>Grille utilisée</span><span class="muted" style="font-weight:400;min-height:46px;display:flex;align-items:center">${d.aide==='REG-054'?'Grille détaillée de la Région':esc(famOf(d).nom)+' · '+grille(d).length+' sections'}</span></div></div></section>
@@ -770,7 +793,7 @@ function tDemarrage(d){const a=DB.aides.find(x=>x.id===d.aide)||{},c=d.cadre||{t
  ${res.length?`<div class="sfield"><span>Documents de Ma structure à utiliser aussi</span>${res.map(r=>`<label class="sfield check"><input type="checkbox" data-ares="${r.id}" ${(A.res||[]).includes(r.id)?'checked':''}>${esc(r.name)}${r.usage?` <span class="muted" style="font-weight:400">· ${esc(r.usage)}</span>`:''}</label>`).join('')}</div>`:''}
  ${A.fait?`<div class="ok">Dernière analyse : ${A.n} réponse${A.n>1?'s':''} préremplie${A.n>1?'s':''}, à vérifier (chaque réponse reprise indique son document).</div>`:''}
  <div id="amsg" class="muted" hidden></div>
- <div class="acts2"><button class="btn btn-secondary" id="a-skip">Continuer sans analyse</button><button class="btn btn-primary" id="a-go">Analyser et continuer →</button></div></section></div>`;}
+ <div class="acts2"><button class="btn btn-secondary" id="a-skip">Passer l'analyse</button><button class="btn btn-primary" id="a-go">Analyser et continuer →</button></div></section><button class="linkbtn" id="d-suppr" style="align-self:flex-start;color:var(--bord);font-size:14px">Supprimer ce dossier</button></div>`;}
 
 function srcHTML(d,key){return d.src[key]?`<small class="srcnote">Repris de « ${esc(d.src[key])} » : vérifiez.</small>`:'';}
 function tQuestions(d){const f=Q8.filter(([k])=>d.q8[k]).length;
@@ -779,35 +802,36 @@ function tQuestions(d){const f=Q8.filter(([k])=>d.q8[k]).length;
 
 function hl(t){return esc(t).replace(/\[À COMPLÉTER[^\]]*\]/g,m=>`<span class="hlmark">${m}</span>`).replace(/\n/g,'<br>');}
 let PROPOSAL=null;
-function tRedac(d,grp){const b=budgetTotals(d);
- return `<div class="secs">${grp.map(s=>{const tx=d.txt[s.id]||{t:'',by:''},r=reponses(d,s),marks=(tx.t.match(/\[À COMPLÉTER[^\]]*\]/g)||[]),P=PROPOSAL&&PROPOSAL.d===d.id&&PROPOSAL.s===s.id?PROPOSAL:null;
- return `<div class="redac2" id="sec-${s.id}"><div class="editor"><h2>${esc(s.titre)}${s.oblig?' <span class="star" title="Ne doit jamais manquer">★</span>':''}</h2><p class="muted" style="margin:0">${esc(s.aide)}</p><p class="crit"><span class="demo">CE QUE LE FINANCEUR REGARDE</span>${esc(s.crit||'')}</p>
- <textarea data-ed="${s.id}" aria-label="Texte de la section ${esc(s.titre)}">${esc(tx.t)}</textarea>
- <div class="edfoot"><span><span data-cnt="${s.id}" class="mono">${tx.t.length}</span> caractères · visez ${s.min} et plus</span><span class="who">${tx.by?'ÉCRIT PAR : '+esc(tx.by).toUpperCase():''}</span></div>
- ${marks.length?`<div class="marks">${marks.map(m=>`<span class="mark">${esc(m.replace('[À COMPLÉTER : ','').replace(']',''))}</span>`).join('')}</div>`:''}
+function tRedac(d,grp){
+ return grp.map(s=>{const tx=d.txt[s.id]||{t:'',by:''},r=reponses(d,s),marks=(tx.t.match(/\[À COMPLÉTER[^\]]*\]/g)||[]),P=PROPOSAL&&PROPOSAL.d===d.id&&PROPOSAL.s===s.id?PROPOSAL:null;
+ return `<div class="rhead"><h2>${esc(s.titre)}${s.oblig?' <span class="pillst block">OBLIGATOIRE</span>':''}</h2><p class="muted">${esc(s.aide)} <b>Ce que le financeur regarde :</b> ${esc(s.crit||'')}</p></div>
+ <div class="redac2" id="sec-${s.id}"><section class="paratge"><div class="ph">${paratgeIcon(24)}<div><h3>1. Répondez</h3><span class="muted">Des faits, même en vrac. Paratge s'en sert pour rédiger.</span></div></div>
+ ${s.qs.map(([k,q])=>{const q8=Q8.some(x=>x[0]===k);return `<label>${esc(q)}<textarea data-q="${k}" data-s="${s.id}" rows="2" ${q8?'data-isq8="1"':''}>${esc(r[k]||'')}</textarea>${q8?'<small class="muted">Reprise de l\'étape Questions.</small>':''}${srcHTML(d,(q8?'q8':s.id)+'.'+k)}</label>`;}).join('')}
+ <button class="btn btn-secondary" data-gen="${s.id}">${iaOn()?'Rédiger avec mon IA':'Proposer un texte'} →</button>
+ ${iaOn()?iaBadge():`<details class="plus"><summary>Rédiger avec une IA</summary><p>Sans IA, Paratge assemble vos réponses. Pour un texte rédigé, <a href="#structure">connectez votre IA</a>, ou <button class="lien" data-copy="${s.id}">copiez la consigne</button> pour la coller ailleurs.</p></details>`}</section>
+ <section class="editor"><div class="ph"><h3>2. Votre texte</h3></div>
+ ${P&&P.kind==='paratge'?`<div class="proposal" id="prop"><b>Proposition de Paratge</b><span class="muted" style="font-size:14px">${P.ia?'Rédigée par votre IA.':'Assemblée à partir de vos réponses.'}${tx.t.trim()?' Elle remplacera le texte ci-dessous.':''}</span><div>${hl(P.t)}</div><div class="acts"><button class="btn btn-primary" data-acc="${s.id}">Utiliser ce texte</button><button class="btn btn-secondary" data-mod="${s.id}">Utiliser et modifier</button><button class="btn btn-secondary" data-ref="${s.id}">Ignorer</button></div></div>`:''}
+ <textarea data-ed="${s.id}" placeholder="Écrivez ici, ou répondez aux questions et cliquez sur « ${iaOn()?'Rédiger avec mon IA':'Proposer un texte'} »." aria-label="Texte de la section ${esc(s.titre)}">${esc(tx.t)}</textarea>
+ <div class="edfoot"><span><span data-cnt="${s.id}" class="mono">${tx.t.length}</span> caractères, visez au moins ${s.min}</span><span>${tx.by?'Écrit par '+esc(tx.by):''}</span></div>
+ ${marks.length?`<div class="amarks"><b>${marks.length} information${marks.length>1?'s':''} à compléter</b><div class="marks">${marks.map((m,j)=>`<button class="mark" data-mark="${j}" title="Aller à cet endroit du texte">${esc(m.replace('[À COMPLÉTER : ','').replace(']',''))}</button>`).join('')}</div></div>`:''}
  ${tx.t.trim().length>=20?`<button class="btn btn-secondary sm" data-amel="${s.id}" style="align-self:flex-start">Améliorer la rédaction</button>`:''}
- ${P&&P.kind==='style'?`<div class="proposal"><span class="demo">AMÉLIORER LA RÉDACTION</span>${P.notes.length?`<ul class="notes">${P.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<p style="margin:0">Rien à signaler selon les règles de style.</p>'}${P.t!==tx.t?`<div>${hl(P.t)}</div>`:''}<div class="acts">${P.t!==tx.t?`<button class="btn btn-secondary" data-acc="${s.id}">Appliquer</button>`:''}<button class="btn btn-secondary" data-ref="${s.id}">Ignorer</button></div><span class="demo">${P.ia?'RÉÉCRITURE PAR VOTRE IA, SELON LES RÈGLES DE STYLE. VÉRIFIEZ QUE RIEN N\'A ÉTÉ AJOUTÉ.':'SANS IA : CORRECTIONS PAR RÈGLES. CONNECTEZ VOTRE IA POUR UNE RÉÉCRITURE COMPLÈTE.'}</span></div>`:''}</div>
- <aside class="paratge"><div class="ph">${paratgeIcon(24)}<div><b>Paratge</b><div class="demo">L'ASSISTANT DE RÉDACTION</div></div></div>
- <p style="margin:0;font-size:14px" class="muted">Répondez avec des faits. Je rédige, vous décidez. Je n'invente rien : ce qui manque reste marqué.</p>${savoirHTML()}${iaBadge()}
- ${s.qs.map(([k,q])=>{const q8=Q8.some(x=>x[0]===k);return `<label>${esc(q)}${q8?' <span class="demo">· 8 QUESTIONS</span>':''}<textarea data-q="${k}" data-s="${s.id}" ${q8?'data-isq8="1"':''}>${esc(r[k]||'')}</textarea>${srcHTML(d,(q8?'q8':s.id)+'.'+k)}</label>`;}).join('')}
- <button class="btn btn-secondary" data-gen="${s.id}">${iaOn()?'Rédiger avec mon IA':'Proposer un texte'}</button>${iaOn()?'':`<button class="linkbtn" data-copy="${s.id}" style="font-size:14px;color:var(--prune);align-self:flex-start;padding:0">Copier la consigne pour une IA</button>`}
- ${P&&P.kind==='paratge'?`<div class="proposal"><span class="demo">PROPOSITION DE PARATGE${P.ia?' · RÉDIGÉE PAR VOTRE IA':' · ASSEMBLÉE À PARTIR DE VOS RÉPONSES'}</span><div>${hl(P.t)}</div><div class="acts"><button class="btn btn-primary" data-acc="${s.id}">Accepter</button><button class="btn btn-secondary" data-mod="${s.id}">Modifier</button><button class="btn btn-secondary" data-ref="${s.id}">Refuser</button></div></div>`:''}
- </aside></div>`;}).join('')}</div>`;}
+ ${P&&P.kind==='style'?`<div class="proposal" id="prop"><b>Améliorer la rédaction</b>${P.notes.length?`<ul class="notes">${P.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<p style="margin:0">Rien à signaler selon les règles de style.</p>'}${P.t!==tx.t?`<div>${hl(P.t)}</div>`:''}<div class="acts">${P.t!==tx.t?`<button class="btn btn-secondary" data-acc="${s.id}">Appliquer</button>`:''}<button class="btn btn-secondary" data-ref="${s.id}">Ignorer</button></div><span class="muted" style="font-size:14px">${P.ia?'Réécrit par votre IA : vérifiez que rien n\'a été ajouté.':'Corrections par règles, sans IA.'}</span></div>`:''}
+ </section></div>`;}).join('');}
 
 function tBudget(d){const bt=budgetTotals(d),a=DB.aides.find(x=>x.id===d.aide)||{},pl=Number(a.montant_max_eur)||0,ok=Math.abs(bt.ecart)<0.005&&bt.ch>0,B=d.budget,vide=!B.charges.some(x=>x.l||lineTot(x)),pj=(d.cadre||{}).projet||'creation',hasImp=B.charges.some(x=>/imprévu/i.test(x.l));
  const tv=B.tva?` ${B.tva}`:'';
  return `<div class="budget"><div style="display:flex;flex-direction:column;gap:14px;min-width:0">
  ${vide?`<div class="trame"><b>Partir d'une trame de postes · ${esc(lab(PROJ_D,pj))}</b><span class="muted" style="font-size:14px">Je pose les postes habituels de ce type de projet, vides : vous remplissez quantité et prix. Aucun montant n'est inventé.</span><button class="btn btn-secondary sm" id="trame">Poser la trame</button></div>`:''}
  <h2 style="font-size:22px">Charges${tv}</h2><div class="btable"><table><thead><tr><th style="width:44%">POSTE</th><th>QUANTITÉ</th><th>COÛT UNITAIRE</th><th style="text-align:right">TOTAL</th><th></th></tr></thead><tbody>
- ${B.charges.map((x,i)=>`<tr><td><input data-c="${i}" data-f="l" value="${esc(x.l)}" placeholder="Ex. cachets de répétition" aria-label="Poste"></td><td><input class="num" data-c="${i}" data-f="q" inputmode="decimal" value="${esc(x.q)}" aria-label="Quantité"></td><td><input class="num" data-c="${i}" data-f="u" inputmode="decimal" value="${esc(x.u)}" aria-label="Coût unitaire"></td><td class="tot">${eur(lineTot(x)/100)}</td><td><button class="del" data-delc="${i}" aria-label="Supprimer la ligne">×</button></td></tr>`).join('')}
+ ${B.charges.map((x,i)=>`<tr><td class="lib"><input data-c="${i}" data-f="l" value="${esc(x.l)}" placeholder="Ex. cachets de répétition" aria-label="Poste"></td><td data-l="Quantité"><input class="num" data-c="${i}" data-f="q" inputmode="decimal" value="${esc(x.q)}" aria-label="Quantité"></td><td data-l="Coût unitaire"><input class="num" data-c="${i}" data-f="u" inputmode="decimal" value="${esc(x.u)}" aria-label="Coût unitaire"></td><td class="tot" data-l="Total">${eur(lineTot(x)/100)}</td><td><button class="del" data-delc="${i}" aria-label="Supprimer la ligne">×</button></td></tr>`).join('')}
  </tbody><tfoot><tr><td colspan="3">TOTAL DES CHARGES</td><td style="text-align:right">${eur(bt.ch)}</td><td></td></tr>${bt.nat?`<tr class="nat"><td colspan="3">Contributions volontaires en nature (86)</td><td style="text-align:right">${eur(bt.nat)}</td><td></td></tr>`:''}</tfoot></table></div>
  <div class="addrow"><button class="addl" id="addc">+ Ajouter une charge</button>${!hasImp&&bt.ch>0?`<button class="addl" id="addimp">+ Ligne « Imprévus » (4 % = ${eur(Math.round(bt.ch*4)/100)})</button>`:''}</div>
  <h2 style="font-size:22px;margin-top:10px">Produits${tv}</h2><div class="btable"><table><thead><tr><th style="width:50%">FINANCEUR OU RECETTE</th><th>STATUT</th><th style="text-align:right">MONTANT</th><th></th></tr></thead><tbody>
- ${B.produits.map((x,i)=>`<tr class="${x.aide?'aide':''}"><td><input data-p="${i}" data-f="l" value="${esc(x.l)}" aria-label="Financeur"></td><td><select data-p="${i}" data-f="s" aria-label="Statut">${['confirmé','sollicité','escompté'].map(o=>`<option ${o===x.s?'selected':''}>${o}</option>`).join('')}</select></td><td><input class="num" data-p="${i}" data-f="m" inputmode="decimal" value="${esc(x.m)}" aria-label="Montant"></td><td>${x.aide?'':`<button class="del" data-delp="${i}" aria-label="Supprimer la ligne">×</button>`}</td></tr>`).join('')}
+ ${B.produits.map((x,i)=>`<tr class="${x.aide?'aide':''}"><td class="lib"><input data-p="${i}" data-f="l" value="${esc(x.l)}" aria-label="Financeur"></td><td data-l="Statut"><select data-p="${i}" data-f="s" aria-label="Statut">${['confirmé','sollicité','escompté'].map(o=>`<option ${o===x.s?'selected':''}>${o}</option>`).join('')}</select></td><td data-l="Montant"><input class="num" data-p="${i}" data-f="m" inputmode="decimal" value="${esc(x.m)}" aria-label="Montant"></td><td>${x.aide?'':`<button class="del" data-delp="${i}" aria-label="Supprimer la ligne">×</button>`}</td></tr>`).join('')}
  </tbody><tfoot><tr><td colspan="2">TOTAL DES PRODUITS</td><td style="text-align:right">${eur(bt.pr)}</td><td></td></tr>${bt.nat?`<tr class="nat"><td colspan="2">Contributions volontaires en nature (87)</td><td style="text-align:right">${eur(bt.nat)}</td><td></td></tr>`:''}</tfoot></table></div><button class="addl" id="addp">+ Ajouter un produit</button>
  <h2 style="font-size:22px;margin-top:10px">Contributions volontaires en nature</h2><p class="muted" style="margin:0;font-size:14px">Bénévolat (heures × taux horaire retenu), mises à disposition, dons, mécénat de compétences. Inscrites pour le même montant en charges (86) et en produits (87), sous le total en numéraire.</p>
  <div class="btable"><table><thead><tr><th style="width:36%">CONTRIBUTION</th><th>TYPE</th><th>QUANTITÉ</th><th>VALEUR UNITAIRE</th><th style="text-align:right">TOTAL</th><th></th></tr></thead><tbody>
- ${B.nature.map((x,i)=>`<tr><td><input data-n="${i}" data-f="l" value="${esc(x.l)}" placeholder="Ex. bénévoles à l'accueil (heures)" aria-label="Contribution"></td><td><select data-n="${i}" data-f="t" aria-label="Type">${NAT_T.map(o=>`<option ${o===x.t?'selected':''}>${o}</option>`).join('')}</select></td><td><input class="num" data-n="${i}" data-f="q" inputmode="decimal" value="${esc(x.q)}" aria-label="Quantité"></td><td><input class="num" data-n="${i}" data-f="u" inputmode="decimal" value="${esc(x.u)}" aria-label="Valeur unitaire"></td><td class="tot">${eur(lineTot(x)/100)}</td><td><button class="del" data-deln="${i}" aria-label="Supprimer la ligne">×</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Aucune contribution en nature pour l\'instant.</td></tr>'}
+ ${B.nature.map((x,i)=>`<tr><td class="lib"><input data-n="${i}" data-f="l" value="${esc(x.l)}" placeholder="Ex. bénévoles à l'accueil (heures)" aria-label="Contribution"></td><td data-l="Type"><select data-n="${i}" data-f="t" aria-label="Type">${NAT_T.map(o=>`<option ${o===x.t?'selected':''}>${o}</option>`).join('')}</select></td><td data-l="Quantité"><input class="num" data-n="${i}" data-f="q" inputmode="decimal" value="${esc(x.q)}" aria-label="Quantité"></td><td data-l="Valeur unitaire"><input class="num" data-n="${i}" data-f="u" inputmode="decimal" value="${esc(x.u)}" aria-label="Valeur unitaire"></td><td class="tot" data-l="Total">${eur(lineTot(x)/100)}</td><td><button class="del" data-deln="${i}" aria-label="Supprimer la ligne">×</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Aucune contribution en nature pour l\'instant.</td></tr>'}
  </tbody></table></div><button class="addl" id="addn">+ Ajouter une contribution en nature</button></div>
  <aside class="bsum"><div style="display:flex;gap:10px;align-items:center">${paratgeIcon(22)}<b style="font-family:var(--f-display);font-weight:800;font-stretch:112%;letter-spacing:-.04em;font-size:20px">Équilibre</b></div>
  <label class="sfield">Montants<select id="tva"><option value="" ${!B.tva?'selected':''}>HT ou TTC ? À préciser</option><option value="HT" ${B.tva==='HT'?'selected':''}>HT (la structure récupère la TVA)</option><option value="TTC" ${B.tva==='TTC'?'selected':''}>TTC (la structure ne récupère pas la TVA)</option></select></label>
@@ -821,7 +845,7 @@ function tBudget(d){const bt=budgetTotals(d),a=DB.aides.find(x=>x.id===d.aide)||
  ${pl?`<div class="row"><span>Plafond du dispositif</span><b>${eur(pl)}</b></div>${bt.aide>pl?'<div class="verdict ko">Au-dessus du plafond.</div>':''}`:''}
  <div class="row"><span>Recettes confirmées</span><b>${eur(bt.conf)}</b></div>
  ${bt.nat?`<div class="row"><span>Avec les contributions en nature</span><b>${eur(bt.ch+bt.nat)}</b></div>`:''}
- <p class="demo" style="margin:0">TOUS LES TOTAUX SONT CALCULÉS PAR L'APPLI, JAMAIS DE TÊTE PAR L'IA.</p></aside></div>`;}
+ <p class="muted" style="margin:0;font-size:14px">Tous les totaux sont calculés par l'appli, jamais par l'IA.</p></aside></div>`;}
 
 function tPieces(d){const P=piecesOf(d),bt=budgetTotals(d),G=grille(d),redOk=G.every(s=>{const t=(d.txt[s.id]||{}).t||'';return t.trim()&&!/\[À COMPLÉTER/.test(t);});
  return `<p class="muted" style="margin:0">Les pièces demandées par ce financeur. Celles que Bòrd Sub fabrique, et celles déposées dans Ma structure, se cochent toutes seules.</p><div class="plist">${P.map(p=>{
@@ -832,8 +856,8 @@ function tPieces(d){const P=piecesOf(d),bt=budgetTotals(d),G=grille(d),redOk=G.e
 
 function tRadar(d,R){const groups=[['bloquant','Bloquant','À corriger avant le dépôt'],['couteux','Coûteux','Peut faire perdre des points'],['finition','Finition','Pour un dossier plus convaincant']];
  return `<div style="display:flex;gap:12px;align-items:center">${radarIcon}<div><b style="font-family:var(--f-display);font-weight:800;font-stretch:112%;letter-spacing:-.04em;font-size:22px">Radar · ce qui coince</b><div class="muted" style="font-size:14px">Radar relit tout le dossier comme le lecteur, et prévient. Il ne modifie rien.</div></div></div>${savoirHTML()}
- <div class="card2"><h2>Relecture approfondie</h2><p class="muted" style="margin:0">Les points ci-dessous viennent de règles fixes. Votre IA peut relire tout le dossier comme un instructeur : critères de la grille sans réponse, chiffres qui se contredisent, affirmations sans preuve.</p>${iaOn()?`<button class="btn btn-secondary sm" id="relire" style="align-self:flex-start">${d.relecture?'Relire à nouveau':'Lancer la relecture par l\'IA'}</button>`:'<div class="acts2" style="justify-content:flex-start"><a href="#structure" class="btn btn-secondary sm">Connecter mon IA</a><button class="btn btn-secondary sm" id="copyrel">Copier la consigne de relecture</button></div>'}${d.relecture?`<div class="relecture"><span class="demo">RELECTURE DU ${esc(new Date(d.relecture.date).toLocaleString('fr-FR'))} · ${esc(d.relecture.modele||'')}</span><div>${esc(d.relecture.texte).replace(/\n/g,'<br>')}</div></div>`:''}</div>
- <div class="radar">${groups.map(([k,l,s])=>{const it=R.filter(x=>x.niv===k);return `<div class="rgroup"><h2>${l} <span class="demo">${it.length} · ${s.toUpperCase()}</span></h2>${it.length?it.map(x=>`<div class="ritem ${k}"><div><b>${esc(x.txt)}</b><p>${esc(x.why)}</p></div><a class="btn btn-secondary" href="${x.go==='structure'?'#structure':'#dossier-'+d.id+'-'+x.go}">Corriger →</a></div>`).join(''):'<p class="muted" style="margin:0">Rien à signaler.</p>'}</div>`;}).join('')}</div>`;}
+ <div class="radar">${groups.map(([k,l,s])=>{const it=R.filter(x=>x.niv===k);return `<div class="rgroup"><h2>${l} <span class="demo">${it.length} · ${s.toUpperCase()}</span></h2>${it.length?it.map(x=>`<div class="ritem ${k}"><div><b>${esc(x.txt)}</b><p>${esc(x.why)}</p></div><a class="btn btn-secondary" href="${x.go==='structure'?'#structure':'#dossier-'+d.id+'-'+x.go}">Corriger →</a></div>`).join(''):'<p class="muted" style="margin:0">Rien à signaler.</p>'}</div>
+ <div class="card2"><h2>Relecture approfondie</h2><p class="muted" style="margin:0">Les points ci-dessous viennent de règles fixes. Votre IA peut relire tout le dossier comme un instructeur : critères de la grille sans réponse, chiffres qui se contredisent, affirmations sans preuve.</p>${iaOn()?`<button class="btn btn-secondary sm" id="relire" style="align-self:flex-start">${d.relecture?'Relire à nouveau':'Lancer la relecture par l\'IA'}</button>`:'<div class="acts2" style="justify-content:flex-start"><a href="#structure" class="btn btn-secondary sm">Connecter mon IA</a><button class="btn btn-secondary sm" id="copyrel">Copier la consigne de relecture</button></div>'}${d.relecture?`<div class="relecture"><span class="demo">RELECTURE DU ${esc(new Date(d.relecture.date).toLocaleString('fr-FR'))} · ${esc(d.relecture.modele||'')}</span><div>${esc(d.relecture.texte).replace(/\n/g,'<br>')}</div></div>`:''}</div>`;}).join('')}</div>`;}
 
 /* Export : fiche dispositif, correspondance, manques, actions */
 function correspondance(d){const G=grille(d),F=famOf(d),tx=allText(d)+'\n'+(d.q8.transversaux||'')+'\n'+(SF().vhss||'');
@@ -878,7 +902,7 @@ function dossierMD(d){const a=DB.aides.find(x=>x.id===d.aide)||{},bt=budgetTotal
  `\n## Budget\n\n| Charges | Montant |\n|---|---:|\n${d.budget.charges.filter(x=>x.l||lineTot(x)).map(x=>`| ${x.l} (${x.q} × ${x.u}) | ${eur(lineTot(x)/100)} |`).join('\n')}\n| **Total** | **${eur(bt.ch)}** |\n\n| Produits | Statut | Montant |\n|---|---|---:|\n${d.budget.produits.map(x=>`| ${x.l} | ${x.s} | ${eur(cents(x.m)/100)} |`).join('\n')}\n| **Total** | | **${eur(bt.pr)}** |\n${bt.nat?`\nContributions volontaires en nature : ${eur(bt.nat)} en charges (86) et en produits (87).\n`:''}`+
  `\n## Fiche dispositif\n\n${ficheDispositif(a).map(([k,v])=>`- ${k} : ${v}`).join('\n')}\n\n## Correspondance\n\n${correspondance(d).map(r=>`- ${r.crit} → ${r.sec} : ${r.st}`).join('\n')}\n\n## À compléter\n\n${M.txt.map(x=>'- '+x).join('\n')||'- rien'}\n- Pièces manquantes : ${M.pieces.join(', ')||'aucune'}\n\n## Actions prioritaires\n\n${actionsFortes(d).map((x,i)=>`${i+1}. ${x.replace(/<[^>]+>/g,'')}`).join('\n')}\n`;}
 function imprimer(d){let p=document.getElementById('print');if(!p){p=document.createElement('div');p.id='print';document.body.appendChild(p);}p.innerHTML=dossierHTML(d);const t=document.title;document.title=d.titre;setTimeout(()=>{window.print();document.title=t;},50);}
-function telecharger(nom,txt){const u=URL.createObjectURL(new Blob([txt],{type:'text/markdown;charset=utf-8'}));const l=document.createElement('a');l.href=u;l.download=nom;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}
+function telecharger(nom,txt,type='text/markdown;charset=utf-8'){const u=URL.createObjectURL(new Blob([txt],{type}));const l=document.createElement('a');l.href=u;l.download=nom;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}
 
 function bindDossier(id,tab,sec){const d=getD(id);if(!d)return;if(!d.cadre)tab='demarrage';const touch=()=>{d.maj=new Date().toISOString().slice(0,10);if(d.statut==='brouillon')d.statut='en cours';save();};
  if(tab==='demarrage'){const a=DB.aides.find(x=>x.id===d.aide)||{};const lire=()=>{d.analyse.intention=document.getElementById('a-int').value;d.cadre={type:document.getElementById('c-type').value,projet:document.getElementById('c-projet').value,echeance:document.getElementById('c-ech').value};save();};
@@ -886,25 +910,29 @@ function bindDossier(id,tab,sec){const d=getD(id);if(!d)return;if(!d.cadre)tab='
   document.querySelectorAll('[data-afile]').forEach(i=>i.addEventListener('change',async()=>{const f=i.files[0];if(!f)return;const m=document.getElementById('amsg');m.hidden=false;m.textContent='Lecture du fichier…';const texte=await extraireTexte(f),oid=newId();const old=d.analyse[i.dataset.afile];if(old)await IDB.del(old.id).catch(()=>{});await IDB.put({id:oid,kind:'dossier',name:f.name,type:f.type,size:f.size,date:new Date().toISOString(),blob:f,texte});lire();d.analyse[i.dataset.afile]={id:oid,name:f.name,nbcar:texte?texte.length:0};save();render(true);}));
   document.querySelectorAll('[data-ares]').forEach(c=>c.addEventListener('change',()=>{const s=new Set(d.analyse.res||[]);c.checked?s.add(c.dataset.ares):s.delete(c.dataset.ares);d.analyse.res=[...s];save();}));
   document.getElementById('a-skip').addEventListener('click',()=>{lire();location.hash=`dossier-${d.id}-questions`;});
-  document.getElementById('a-go').addEventListener('click',async()=>{lire();const m=document.getElementById('amsg');m.hidden=false;m.textContent=iaOn()?'Analyse par l\'IA en cours… (jusqu\'à une minute)':'Analyse en cours…';const b=document.getElementById('a-go');b.disabled=true;let n;if(iaOn()){try{n=await analyserIA(d);}catch(e){alert((e.message||'Erreur')+' Je fais une analyse simple à la place.');n=await analyser(d);}}else n=await analyser(d);alert(n?`${n} réponse${n>1?'s':''} préremplie${n>1?'s':''} à partir de vos documents. Chacune indique d'où elle vient : vérifiez-les.`:'Je n\'ai rien trouvé à reprendre dans ces textes. Les questions restent à remplir.');location.hash=`dossier-${d.id}-questions`;});}
+  document.getElementById('a-go').addEventListener('click',async()=>{lire();const m=document.getElementById('amsg');m.hidden=false;m.textContent=iaOn()?'Analyse par l\'IA en cours… (jusqu\'à une minute)':'Analyse en cours…';const b=document.getElementById('a-go');b.disabled=true;let n;if(iaOn()){try{n=await analyserIA(d);}catch(e){alert((e.message||'Erreur')+' Je fais une analyse simple à la place.');n=await analyser(d);}}else n=await analyser(d);toast(n?`${n} réponse${n>1?'s':''} préremplie${n>1?'s':''} depuis vos documents : vérifiez-les.`:'Rien à reprendre dans ces textes : les questions restent à remplir.');location.hash=`dossier-${d.id}-questions`;});}
+ if(tab==='demarrage'){const ti=document.getElementById('c-titre');ti.addEventListener('input',()=>{if(ti.value.trim()){d.titre=ti.value.trim();save();document.querySelector('.dtit h1').textContent=d.titre;}});ti.addEventListener('blur',()=>{ti.value=d.titre;});
+  document.getElementById('d-suppr').addEventListener('click',()=>{const k=S.dossiers.indexOf(d);S.dossiers.splice(k,1);save();location.hash='dossiers';toast('Dossier supprimé.',()=>{S.dossiers.splice(k,0,d);save();render(true);});});}
  if(tab==='questions')document.querySelectorAll('[data-q8]').forEach(q=>q.addEventListener('input',()=>{d.q8[q.dataset.q8]=q.value.trim();delete d.src['q8.'+q.dataset.q8];touch();}));
  if(tab==='redaction'){
-  document.querySelectorAll('[data-ed]').forEach(ed=>{const sid=ed.dataset.ed;ed.addEventListener('input',()=>{d.txt[sid]={t:ed.value,by:'vous'};document.querySelector(`[data-cnt="${sid}"]`).textContent=ed.value.length;touch();});ed.addEventListener('change',()=>render(true));});
+  document.querySelectorAll('[data-ed]').forEach(ed=>{const sid=ed.dataset.ed;ed.addEventListener('input',()=>{d.txt[sid]={t:ed.value,by:'vous'};document.querySelector(`[data-cnt="${sid}"]`).textContent=ed.value.length;touch();});ed.addEventListener('change',renderDoux);});
   document.querySelectorAll('[data-q]').forEach(q=>q.addEventListener('input',()=>{const k=q.dataset.q,sid=q.dataset.s;if(q.dataset.isq8){d.q8[k]=q.value.trim();delete d.src['q8.'+k];}else{d.rep[sid]=d.rep[sid]||{};d.rep[sid][k]=q.value.trim();delete d.src[sid+'.'+k];}touch();}));
   const S_=sid=>grille(d).find(x=>x.id===sid);
-  document.querySelectorAll('[data-gen]').forEach(b=>b.addEventListener('click',async()=>{const s=S_(b.dataset.gen);if(iaOn()){const t=await occupe(b,'Paratge rédige…',()=>paratgeIA(d,s));if(t==null)return;PROPOSAL={d:d.id,s:s.id,kind:'paratge',t,ia:true};}else PROPOSAL={d:d.id,s:s.id,kind:'paratge',t:s.tpl(reponses(d,s),d,budgetTotals(d))};render(true);}));
+  document.querySelectorAll('[data-gen]').forEach(b=>b.addEventListener('click',async()=>{const s=S_(b.dataset.gen);if(iaOn()){const t=await occupe(b,'Paratge rédige…',()=>paratgeIA(d,s));if(t==null)return;PROPOSAL={d:d.id,s:s.id,kind:'paratge',t,ia:true};}else PROPOSAL={d:d.id,s:s.id,kind:'paratge',t:s.tpl(reponses(d,s),d,budgetTotals(d))};render(true);versProp();}));
   document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const s=S_(b.dataset.copy);const ok=await copier(paratgePrompt(d,s)+`\n\nRédige maintenant le texte de la section « ${s.titre} ». Chaque information manquante reste marquée [À COMPLÉTER : …].`);b.textContent=ok?'Consigne copiée : collez-la dans votre IA':'Copie impossible';}));
-  document.querySelectorAll('[data-amel]').forEach(b=>b.addEventListener('click',async()=>{const s=S_(b.dataset.amel),t=(d.txt[s.id]||{}).t||'',r=ameliorer(t);let v=r.v,ia=false;if(iaOn()){const x=await occupe(b,'Réécriture en cours…',()=>ameliorerIA(d,s,t));if(x==null)return;v=x;ia=true;}PROPOSAL={d:d.id,s:s.id,kind:'style',t:v,notes:r.notes,ia};render(true);}));
-  document.querySelectorAll('[data-acc]').forEach(b=>b.addEventListener('click',()=>{d.txt[b.dataset.acc]={t:PROPOSAL.t,by:PROPOSAL.kind==='style'?'vous, rédaction améliorée':'Paratge, accepté par vous'};PROPOSAL=null;touch();render(true);}));
+  document.querySelectorAll('[data-amel]').forEach(b=>b.addEventListener('click',async()=>{const s=S_(b.dataset.amel),t=(d.txt[s.id]||{}).t||'',r=ameliorer(t);let v=r.v,ia=false;if(iaOn()){const x=await occupe(b,'Réécriture en cours…',()=>ameliorerIA(d,s,t));if(x==null)return;v=x;ia=true;}PROPOSAL={d:d.id,s:s.id,kind:'style',t:v,notes:r.notes,ia};render(true);versProp();}));
+  const versProp=()=>{const p=document.getElementById('prop');if(p)p.scrollIntoView({block:'center'});};
+  document.querySelectorAll('[data-mark]').forEach(b=>b.addEventListener('click',()=>{const ed=document.querySelector('[data-ed]'),m=[...ed.value.matchAll(/\[À COMPLÉTER[^\]]*\]/g)][+b.dataset.mark];if(!m)return;ed.focus();ed.setSelectionRange(m.index,m.index+m[0].length);}));
+  document.querySelectorAll('[data-acc]').forEach(b=>b.addEventListener('click',()=>{const sid=b.dataset.acc,av=d.txt[sid];d.txt[sid]={t:PROPOSAL.t,by:PROPOSAL.kind==='style'?'vous, rédaction améliorée':'Paratge, accepté par vous'};PROPOSAL=null;touch();render(true);if(av&&av.t.trim())toast('Texte remplacé.',()=>{d.txt[sid]=av;touch();render(true);});}));
   document.querySelectorAll('[data-mod]').forEach(b=>b.addEventListener('click',()=>{const sid=b.dataset.mod;d.txt[sid]={t:PROPOSAL.t,by:'Paratge, modifié par vous'};PROPOSAL=null;touch();render(true);setTimeout(()=>{const e=document.querySelector(`[data-ed="${sid}"]`);if(e)e.focus();},30);}));
   document.querySelectorAll('[data-ref]').forEach(b=>b.addEventListener('click',()=>{PROPOSAL=null;render(true);}));}
- if(tab==='budget'){const B=d.budget;document.querySelectorAll('[data-c],[data-p],[data-n]').forEach(inp=>inp.addEventListener('change',()=>{const arr=inp.dataset.c!=null?B.charges:inp.dataset.p!=null?B.produits:B.nature,i=+(inp.dataset.c??inp.dataset.p??inp.dataset.n),f=inp.dataset.f;let v=inp.value;if(['q','u','m'].includes(f))v=v.trim()===''?'':Number(String(v).replace(/\s/g,'').replace(',','.'))||0;arr[i][f]=v;touch();render(true);}));
-  document.querySelectorAll('[data-delc]').forEach(b=>b.addEventListener('click',()=>{B.charges.splice(+b.dataset.delc,1);touch();render(true);}));
-  document.querySelectorAll('[data-delp]').forEach(b=>b.addEventListener('click',()=>{B.produits.splice(+b.dataset.delp,1);touch();render(true);}));
-  document.querySelectorAll('[data-deln]').forEach(b=>b.addEventListener('click',()=>{B.nature.splice(+b.dataset.deln,1);touch();render(true);}));
-  document.getElementById('addc').addEventListener('click',()=>{B.charges.push({l:'',q:'',u:''});touch();render(true);});
-  document.getElementById('addp').addEventListener('click',()=>{B.produits.push({l:'',m:0,s:'sollicité'});touch();render(true);});
-  document.getElementById('addn').addEventListener('click',()=>{B.nature.push({l:'',t:'Bénévolat',q:'',u:''});touch();render(true);});
+ if(tab==='budget'){const B=d.budget;document.querySelectorAll('[data-c],[data-p],[data-n]').forEach(inp=>inp.addEventListener('change',()=>{const arr=inp.dataset.c!=null?B.charges:inp.dataset.p!=null?B.produits:B.nature,i=+(inp.dataset.c??inp.dataset.p??inp.dataset.n),f=inp.dataset.f;let v=inp.value;if(['q','u','m'].includes(f))v=v.trim()===''?'':Number(String(v).replace(/\s/g,'').replace(',','.'))||0;arr[i][f]=v;touch();renderDoux();}));
+  document.querySelectorAll('[data-delc]').forEach(b=>b.addEventListener('click',()=>{const k=+b.dataset.delc,x=B.charges.splice(k,1)[0];touch();render(true);toast('Ligne supprimée.',()=>{B.charges.splice(k,0,x);touch();render(true);});}));
+  document.querySelectorAll('[data-delp]').forEach(b=>b.addEventListener('click',()=>{const k=+b.dataset.delp,x=B.produits.splice(k,1)[0];touch();render(true);toast('Ligne supprimée.',()=>{B.produits.splice(k,0,x);touch();render(true);});}));
+  document.querySelectorAll('[data-deln]').forEach(b=>b.addEventListener('click',()=>{const k=+b.dataset.deln,x=B.nature.splice(k,1)[0];touch();render(true);toast('Ligne supprimée.',()=>{B.nature.splice(k,0,x);touch();render(true);});}));
+  document.getElementById('addc').addEventListener('click',()=>{B.charges.push({l:'',q:'',u:''});touch();render(true);document.querySelector(`[data-c="${B.charges.length-1}"]`).focus();});
+  document.getElementById('addp').addEventListener('click',()=>{B.produits.push({l:'',m:0,s:'sollicité'});touch();render(true);document.querySelector(`[data-p="${B.produits.length-1}"]`).focus();});
+  document.getElementById('addn').addEventListener('click',()=>{B.nature.push({l:'',t:'Bénévolat',q:'',u:''});touch();render(true);document.querySelector(`[data-n="${B.nature.length-1}"]`).focus();});
   const im=document.getElementById('addimp');if(im)im.addEventListener('click',()=>{const t=budgetTotals(d).ch;B.charges.push({l:'Imprévus (4 % des charges)',q:1,u:Math.round(t*4)/100});touch();render(true);});
   const tr=document.getElementById('trame');if(tr)tr.addEventListener('click',()=>{B.charges=(TRAMES[(d.cadre||{}).projet]||TRAMES.creation).map(l=>({l,q:'',u:''}));touch();render(true);});
   document.getElementById('tva').addEventListener('change',e=>{B.tva=e.target.value;touch();render(true);});}
@@ -915,9 +943,28 @@ function bindDossier(id,tab,sec){const d=getD(id);if(!d)return;if(!d.cadre)tab='
   document.querySelectorAll('[data-rep]').forEach(b=>b.addEventListener('click',()=>{d.statut=d.statut===b.dataset.rep?'déposé':b.dataset.rep;save();render(true);}));}
 }
 
+/* ---------- Confort de saisie ---------- */
+// Message bref en bas d'écran, avec « Annuler » si besoin
+function toast(txt,annuler){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t);}
+ t.innerHTML=`<span>${esc(txt)}</span>${annuler?'<button type="button">Annuler</button>':''}`;t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>{t.hidden=true;},annuler?8000:4000);
+ const b=t.querySelector('button');if(b)b.addEventListener('click',()=>{t.hidden=true;annuler();});}
+// Après une saisie, on attend la fin du clic en cours avant de redessiner : sinon le clic est perdu.
+let APPUI=false,ATTENTE=false;
+document.addEventListener('pointerdown',()=>{APPUI=true;},true);
+const finAppui=()=>{setTimeout(()=>{APPUI=false;if(ATTENTE){ATTENTE=false;render(true);}},0);};
+document.addEventListener('pointerup',finAppui,true);document.addEventListener('pointercancel',finAppui,true);
+function renderDoux(){if(APPUI)ATTENTE=true;else setTimeout(()=>render(true),0);}
+document.addEventListener('change',e=>{const i=e.target.closest('[data-coche]');if(!i)return;S.coches=S.coches||{};if(i.checked)S.coches[i.dataset.coche]=1;else delete S.coches[i.dataset.coche];save();});
+// Retrouver le champ actif après un nouveau dessin
+function reperer(){const e=document.activeElement;if(!e||e===document.body||!document.getElementById('app').contains(e))return null;const at=[...e.attributes].filter(a=>a.name==='id'||a.name.startsWith('data-'));if(!at.length)return null;
+ let sel=null;try{sel=[e.selectionStart,e.selectionEnd];}catch(_){}return {q:e.tagName.toLowerCase()+at.map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join(''),sel,st:e.scrollTop};}
+function retrouver(m){if(!m)return;const e=document.querySelector('#app '+m.q);if(!e)return;e.focus({preventScroll:true});if(m.sel&&m.sel[0]!=null)try{e.setSelectionRange(m.sel[0],m.sel[1]);}catch(_){}e.scrollTop=m.st;}
+
 /* ---------- Routeur ---------- */
 function render(keepScroll){
   const h=(location.hash||'#accueil').slice(1), app=document.getElementById('app'), y=window.scrollY;
+  const actif=keepScroll?reperer():null;
+  if(h==='resultats')RETOUR=false;
   document.body.classList.remove('has-tabbar');document.getElementById('tabbar').innerHTML='';
   if(h==='q2'||h==='q3'){app.innerHTML=vQuiz(h==='q2'?2:3);bindQuiz(h==='q2'?2:3);}
   else if(h==='resultats'){app.innerHTML=vResultats();bindResultats();tabbar('aides');}
@@ -931,6 +978,13 @@ function render(keepScroll){
   else if(h==='q1'){app.innerHTML=vAccueil();bindQ1();setTimeout(()=>{const i=document.getElementById('depInput');if(i)i.focus();},50);}
   else {app.innerHTML=vAccueil();bindQ1();const t=document.getElementById(h);if(t&&!keepScroll)setTimeout(()=>t.scrollIntoView(),0);}
   if(keepScroll)window.scrollTo(0,y);else if(!['comment','financeurs','offres'].includes(h))window.scrollTo(0,0);
+  if(actif)retrouver(actif);
+  const ti=app.querySelector('h1');document.title=(ti&&h!=='accueil'?ti.textContent.trim()+' · ':'')+'Bòrd Sub';
+  app.querySelectorAll('.etapes .on,.secpills .on').forEach(e=>{const n=e.closest('ol')||e.parentElement;n.scrollLeft=e.offsetLeft-n.offsetLeft-16;});
 }
-window.addEventListener('hashchange',()=>{F.shown=12;render();});
-window.chargerBase().then(j=>{DB=j;return chargerTextes();}).then(()=>render()).catch(e=>{console.error(e);document.getElementById('app').innerHTML='<p class="wrap" style="padding:40px">Impossible de charger la base des aides. Vérifiez le fichier .env.local (adresse et clé publique Supabase).</p>';});
+// Revenir d'une fiche ramène au même endroit de la liste
+let PREC=location.hash,YLISTE=0;
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+window.addEventListener('hashchange',()=>{if(PREC==='#resultats')YLISTE=window.scrollY;const retour=/^#aide-/.test(PREC)&&location.hash==='#resultats';if(!retour&&!/^#aide-/.test(location.hash))F.shown=12;PREC=location.hash;render();if(retour)window.scrollTo(0,YLISTE);});
+document.getElementById('app').innerHTML='<p class="wrap" style="padding-block:40px" role="status">Chargement des aides…</p>';
+window.chargerBase().then(j=>{DB=j;return chargerTextes();}).then(()=>render()).catch(e=>{console.error(e);document.getElementById('app').innerHTML='<div class="wrap" style="padding-block:56px;max-width:640px"><h1 style="font-size:32px">La base des aides ne répond pas</h1><p>Le plus souvent, le projet Supabase s\'est mis en pause après une semaine sans utilisation. Ouvrez-le sur <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">supabase.com</a>, cliquez sur « Restore project » et attendez quelques minutes.</p><p class="muted">Vos dossiers ne sont pas perdus : ils sont gardés sur cet ordinateur.</p><button class="btn btn-primary" onclick="location.reload()">Réessayer</button></div>';});
