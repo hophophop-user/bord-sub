@@ -15,8 +15,8 @@ const store={get(k,d){try{const v=localStorage.getItem('bordsub:'+k);return v?JS
 let S=Object.assign({dep:null,profil:null,projets:[],suivies:[],coches:{}},store.get('state',{}));
 const save=()=>store.set('state',S);
 
-const PROFILS=[['artiste','Artiste ou groupe','en solo ou à plusieurs'],['compagnie','Compagnie ou ensemble','spectacle, théâtre musical, orchestre'],['lieu','Association ou lieu','salle, scène, café-concert'],['festival','Festival','une ou plusieurs éditions par an'],['label','Label ou producteur','disque, spectacle, tournée'],['compositeur','Compositeur·rice','écriture, commande d\'œuvre']];
-const PROJETS=[['spectacle','Créer un spectacle','création, reprise, résidence',/scéni|spectacle|résidence|création \/ production|création \(/i],['disque','Enregistrer un disque','production, édition, promotion',/phonograph|enregistr|disque|édition|promotion/i],['tournee','Partir en tournée','en France ou à l\'étranger',/export|tournée|diffusion|déplacement|international/i],['festival','Organiser un festival','une édition ou une saison',/festival|saison/i],['composer','Composer une œuvre','commande, écriture, bande originale',/compos|commande|écriture|auteur|bande originale|musique originale/i],['video','Faire un clip ou une vidéo','audiovisuel, musique à l\'image',/audiovisuel|image|clip|vidéo/i],['structurer','Se structurer, se former','emploi, formation, développement',/structur|formation|emploi|développement|accompagnement|fonctionnement|transition|investissement/i]];
+const PROFILS=[['artiste','Artiste ou groupe','en solo ou à plusieurs'],['compagnie','Compagnie ou ensemble','spectacle, théâtre musical, orchestre'],['lieu','Association ou lieu','salle, café-concert, école, collectivité'],['festival','Festival','une ou plusieurs éditions par an'],['label','Label, producteur, éditeur','disque, spectacle, tournée, édition'],['compositeur','Compositeur·rice','écriture, commande d\'œuvre']];
+const PROJETS=[['spectacle','Créer un spectacle','création, reprise, résidence',/scéni|spectacle|résidence|création \/ production|création \(/i],['disque','Enregistrer un disque','production, édition, promotion',/phonograph|enregistr|disque|édition|promotion/i],['tournee','Partir en tournée','en France ou à l\'étranger',/export|tournée|diffusion|déplacement|international/i],['festival','Organiser un festival','une édition ou une saison',/festival|saison/i],['composer','Composer une œuvre','commande, écriture, bande originale',/compos|commande|écriture|auteur|bande originale|musique originale/i],['video','Faire un clip ou une vidéo','audiovisuel, musique à l\'image',/audiovisuel|image|clip|vidéo/i],['lieu','Faire vivre un lieu','programmation, équipement, travaux',/lieux|salle|investissement/i],['mediation','Mener des actions culturelles','écoles, santé, territoire rural',/\beac\b|territoire|amateur/i],['structurer','Se former, se structurer','emploi, formation, fonctionnement',/structur|formation|emploi|développement|accompagnement|fonctionnement|transition|innovation|crédit/i]];
 
 function statusOf(a){
   const s=(a.statut||'').toLowerCase(), n=days(a.prochaine_date_limite);
@@ -35,12 +35,35 @@ const barHTML=st=>st.n!=null&&st.n>=0&&(st.k==='bientot'||st.k==='ouverte')?`<di
 const REGS=()=>new Set(DB.departements.map(d=>d.region));
 const orgName=a=>a.organisme==='Région'?'Région '+a.region:a.organisme==='DRAC'?(REGS().has(a.region)?'DRAC '+a.region:'DRAC (national)'):a.organisme;
 const depObj=c=>DB.departements.find(d=>d.code===c);
-function aidesDuDep(code){return DB.aides.filter(a=>!a.departements.length||a.departements.includes(code));}
-function matchProjets(a){if(!S.projets.length)return true;const txt=a.type_projet+' '+a.programme+' '+a.description;return S.projets.some(p=>PROJETS.find(x=>x[0]===p)[3].test(txt));}
+function aidesDuDep(code){return DB.aides.filter(a=>!a.departements.length||a.departements.includes(code));}// sans département : aides nationales seulement
+// Classement relu aide par aide : à qui elle s'adresse, pour quel projet. « * » = appel ouvert à plusieurs profils ou projets.
+// Une aide absente d'ici (ajoutée plus tard à la base) est classée d'après son type de projet et ses bénéficiaires.
+const LP={a:'artiste',c:'compagnie',l:'lieu',f:'festival',p:'label',o:'compositeur'},LJ={s:'spectacle',d:'disque',t:'tournee',f:'festival',o:'composer',v:'video',l:'lieu',e:'mediation',x:'structurer'};
+const CLASSEMENT={};
+`ADA:1 a x;2,3 ac d;4 cp st;5 a dsv;6 cp t;7,12 a s;8,9 cp s;10,11 a v
+SPE:1,2 cp st;3,10,11 f f;4 cp t;5 cp os;6 cp v;7,9 l x;8 l s;12 lc e;13 lf x;14 p v
+SAC:1 oa x;2,33 oa d;3 clf os;4 cp s;5,6 o ov;7 op ov;8,9,21 p ov;10,22,23,24 p v;11,12,13 p x;14,15 f f;16 c st;17,19,20 clo eo;18,28 l x;25 cp st;26,27 lcf os;29,32 l l;30 l sl;31 o o
+CNM:1,2,4 p d;3 p v;5 cp st;6 cp s;7 cplf st;8,11,12,15 l l;9 p t;10 f f;13 lf l;14 lfp lx;16,17 o o;18,19,20 p x;21,22,34,35,36 l x;23 ap t;24,25,26,27,28,29 apc t;30,31,32,33 pl x;37,38 clfp x;39 clfp st;40 * *
+DRA:56 o o;57 clp s;58 l ol;59,67 l e;60,62 l l;61 l lx;63,64,66 * *;65 clfp x
+REG:1,2,14,20,23,24,32,34,82 ac s;3,21 c x;44 c s;4,11,17,18,29,36,52,53,56,57,64,71 l l;5,22 lp tl;6,86 lp x;7,15,26,31,45,49,55,63,69,77,85 f f;8 lc et;9,51 p d;10,33,67 c x;12,13,65,66,87 l x;16,73 l ls;19 c s;62 ac sx;25,35,37,41,78 ac t;27 l l;28 l el;30,59 aclfp x;38 lc e;39 cfl stf;40,58 lfc xl;42 l lf;43 lcf x;46 pl dvtx;47 lc s;48 acl t;50,75 lp lx;54 acp s;60,76,88 * *;61 acp std;68 aco sot;70 l e;72 pa dv;74 alp sx;79 acl sdv;80 acfl tf;81 a t;83 c x;84 acl t;89 clp x`.split('\n').forEach(li=>{const [org,reste]=li.split(':');reste.split(';').forEach(g=>{const [ids,p,j]=g.split(' ');ids.split(',').forEach(n=>{CLASSEMENT[org+'-'+n.padStart(3,'0')]=[p==='*'?null:[...p].map(x=>LP[x]),j==='*'?null:[...j].map(x=>LJ[x])];});});});
+const RE_PROFIL={artiste:/artiste|groupe|musicien/i,compagnie:/compagnie|ensemble|équipes? artistique|producteur de spectacle/i,lieu:/lieu|salle|association|collectivité|établissement|école|organisme/i,festival:/festival/i,label:/label|producteur|éditeur|phonographique/i,compositeur:/composit|auteur/i};
+function classer(a){if(a._cl)return a._cl;let c=CLASSEMENT[a.id];
+ if(!c&&/^ADSV/.test(a.programme))c=[['artiste','compagnie'],['spectacle']];
+ if(!c&&a.organisme==='DRAC'&&/^Soutien aux festivals/.test(a.programme))c=[['festival'],['festival']];
+ if(!c){const p=Object.keys(RE_PROFIL).filter(k=>RE_PROFIL[k].test(a.beneficiaires||'')),j=PROJETS.filter(x=>x[3].test(a.type_projet||'')).map(x=>x[0]);c=[p.length?p:null,j.length?j:null];}
+ return a._cl=c;}
+// Le projet choisi donne aussi un rôle : une association ou un artiste qui organise un festival voit les aides aux festivals.
+const ROLE={festival:'festival',composer:'compositeur',lieu:'lieu'};
+const okProfil=(a,v=S.profil)=>{const [c,j]=classer(a);return !v||!c||c.includes(v)||S.projets.some(p=>ROLE[p]&&c.includes(ROLE[p])&&j&&j.includes(p));};
+const okProjets=(a,L=S.projets)=>{const c=classer(a)[1];return !L.length||!c||L.some(p=>c.includes(p));};
+// Recherche : tous les mots doivent être présents, sans tenir compte des accents ni du pluriel, avec quelques synonymes du métier
+const SYN=[['disque','album','ep','phono','enregistrement'],['clip','video','audiovisuel'],['concert','spectacle','diffusion','live'],['tournee','diffusion','export','mobilite'],['ecole','eac','eleve'],['salle','lieu'],['compositeur','composition','composer'],['etranger','international','export']];
+const okTexte=(a,q)=>{if(!q)return true;const mots=sansAcc([a.programme,a.description,a.type_projet,a.beneficiaires,a.conditions_cles,orgName(a)].join(' ')).split(/[^a-z0-9]+/);
+ return q.split(/[^a-z0-9]+/).filter(m=>m.length>1&&!/^(de|du|des|la|le|les|un|une|et|en|pour|au|aux|sur|mon|ma|mes)$/.test(m)).every(m=>{const b=m.length>3?m.replace(/[sx]$/,''):m,G=[b,...SYN.filter(g=>g.includes(b)).flat()];return G.some(x=>mots.some(w=>x.length<3?w===x:w.startsWith(x)));});};
 const dlLab=a=>!a.prochaine_date_limite?'Sans date fixe':(days(a.prochaine_date_limite)<0?'Dernière date connue : ':'Ferme le ')+fmtDate(a.prochaine_date_limite).toLowerCase();
 const sansAcc=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const verifLe=()=>DB.aides.map(a=>a.date_derniere_verification||'').sort().pop().split('-').reverse().join('/');
-function sortAides(list){const rank=a=>{const st=statusOf(a);return st.k==='fermee'?3e6:(st.n!=null&&st.n>=0?st.n:(st.k==='perm'?1e6:2e6));};return list.slice().sort((x,y)=>rank(x)-rank(y));}
+function sortAides(list){const rank=a=>{const st=statusOf(a);return st.k==='fermee'?3e6:(st.n!=null&&st.n>=0?st.n:(st.k==='perm'?1e6:2e6)+(classer(a)[1]?0:5e5));};return list.slice().sort((x,y)=>rank(x)-rank(y));}
 
 const MENU=[['resultats','Aides','aides'],['calendrier','Calendrier','cal'],['dossiers','Mes dossiers','dos'],['structure','Ma structure','str']];
 function nav(active){
@@ -126,24 +149,31 @@ function bindQuiz(step){
 const F0=()=>({statut:new Set(['ouverte','bientot','perm','verif']),org:new Set(),q:'',shown:12});
 let F=F0(),FOPEN=false;
 function vResultats(){
-  const dep=S.dep||'34',d=depObj(dep);
-  let base=aidesDuDep(dep).filter(matchProjets);
-  const orgs={};base.forEach(a=>{const o=orgName(a);orgs[o]=(orgs[o]||0)+1;});
-  const q=sansAcc(F.q.trim()),nf=F.org.size+S.projets.length+(F.statut.size!==4||F.statut.has('fermee')?1:0);
-  let list=sortAides(base.filter(a=>{const st=statusOf(a);if(!F.statut.has(st.k==='verif'?'perm':st.k))return false;if(F.org.size&&!F.org.has(orgName(a)))return false;if(q&&!sansAcc(a.programme+' '+a.description+' '+a.type_projet+' '+orgName(a)).includes(q))return false;return true;}));
-  const prof=PROFILS.find(p=>p[0]===S.profil), proj=S.projets.map(p=>PROJETS.find(x=>x[0]===p)[1].toLowerCase());
-  const titre=`${base.length} aides ${proj.length===1?'pour '+proj[0].replace(/^créer/,'créer'):'pour vous'}`;
-  const cnt=k=>base.filter(a=>{const s=statusOf(a).k;return k==='perm'?(s==='perm'||s==='verif'):s===k;}).length;
-  return nav('aides')+`<div class="summary"><div class="wrap"><div class="ans"><span class="demo" style="font-weight:600">VOS RÉPONSES</span><a class="chip" data-edit href="#q1">${esc(d.nom)} (${d.code}) ✎</a><a class="chip" data-edit href="#q2">${esc(prof?prof[1]:'Profil : tous')} ✎</a><a class="chip" data-edit href="#q3">${esc(proj.length?S.projets.map(p=>PROJETS.find(x=>x[0]===p)[1]).join(', '):'Tous les projets')} ✎</a></div>
-  <h1>${esc(titre)}</h1><p class="muted" style="margin:0">Aides nationales, de la DRAC ${esc(d.region)} et de la Région ${esc(d.region)}. Base vérifiée le ${verifLe()}.</p></div></div>
+  const dep=S.dep,d=dep?depObj(dep):null,base=aidesDuDep(dep),q=sansAcc(F.q.trim());
+  const dispo=new Set(base.map(orgName));F.org=new Set([...F.org].filter(o=>dispo.has(o)));// un financeur d'une autre région ne bloque plus la liste
+  const kSt=a=>{const k=statusOf(a).k;return k==='verif'?'perm':k;};
+  const T={profil:a=>okProfil(a),proj:a=>okProjets(a),statut:a=>!F.statut.size||F.statut.has(kSt(a)),org:a=>!F.org.size||F.org.has(orgName(a)),q:a=>okTexte(a,q)};
+  // chaque nombre dit combien d'aides on verrait en cochant la case, compte tenu des autres filtres
+  const sauf=x=>base.filter(a=>Object.keys(T).every(k=>k===x||T[k](a)));
+  const list=sortAides(base.filter(a=>Object.values(T).every(f=>f(a)))),bPf=sauf('profil'),bPj=sauf('proj'),bSt=sauf('statut'),bOr=sauf('org');
+  const orgs={};base.forEach(a=>{orgs[orgName(a)]=0;});bOr.forEach(a=>{orgs[orgName(a)]++;});
+  const nf=(S.profil?1:0)+S.projets.length+F.org.size+(F.statut.size!==4||F.statut.has('fermee')?1:0);
+  const prof=PROFILS.find(p=>p[0]===S.profil),proj=S.projets.map(p=>PROJETS.find(x=>x[0]===p)).filter(Boolean);
+  const nFerm=F.statut.has('fermee')||!F.statut.size?0:bSt.filter(a=>kSt(a)==='fermee').length,nAutres=S.profil?bPf.length-list.length:0;
+  const case_=(attr,v,on,l,n,type='checkbox')=>`<label class="${n||on?'':'vide'}"><input type="${type}" ${type==='radio'?'name="profil"':''} ${attr}="${esc(v)}" ${on?'checked':''}>${esc(l)}<span class="c">${n}</span></label>`;
+  return nav('aides')+`<div class="summary"><div class="wrap"><div class="ans"><span class="demo" style="font-weight:600">VOS RÉPONSES</span><a class="chip" data-edit href="#q1">${d?`${esc(d.nom)} (${d.code})`:'Choisir mon département'} ✎</a><a class="chip" data-edit href="#q2">${esc(prof?prof[1]:'Tous les profils')} ✎</a><a class="chip" data-edit href="#q3">${esc(proj.length?proj.map(p=>p[1]).join(', '):'Tous les projets')} ✎</a></div>
+  <h1 role="status">${list.length} aide${list.length>1?'s':''} ${proj.length===1?'pour '+esc(proj[0][1].charAt(0).toLowerCase()+proj[0][1].slice(1)):'pour vous'}</h1><p class="muted" style="margin:0">${d?`Aides nationales, de la DRAC et de la Région ${esc(d.region)}.`:'Aides nationales seulement. Choisissez votre département pour voir aussi celles de votre région.'} Base vérifiée le ${verifLe()}.</p></div></div>
   <div class="wrap results"><aside class="facets ${FOPEN?'open':''}" id="facets" aria-label="Filtres">
-   <div class="facet"><h3>Type de projet</h3>${PROJETS.map(p=>{const n=aidesDuDep(dep).filter(a=>p[3].test(a.type_projet+' '+a.programme+' '+a.description)).length;return `<label><input type="checkbox" data-proj="${p[0]}" ${S.projets.includes(p[0])?'checked':''}>${esc(p[1])}<span class="c">${n}</span></label>`;}).join('')}</div>
-   <div class="facet"><h3>Statut</h3>${[['ouverte','Ouvertes en ce moment'],['bientot','Ferment dans 14 jours'],['perm','Permanentes ou à vérifier'],['fermee','Fermées pour l\'instant']].map(([k,l])=>`<label><input type="checkbox" data-st="${k}" ${F.statut.has(k)?'checked':''}>${l}<span class="c">${cnt(k)}</span></label>`).join('')}</div>
-   <div class="facet"><h3>Financeur</h3>${Object.entries(orgs).sort((a,b)=>b[1]-a[1]).map(([o,n])=>`<label><input type="checkbox" data-org="${esc(o)}" ${F.org.has(o)?'checked':''}>${esc(o)}<span class="c">${n}</span></label>`).join('')}</div>
+   <div class="facet" role="radiogroup" aria-label="Vous êtes"><h3>Vous êtes</h3>${case_('data-prof','',!S.profil,'Tous les profils',bPf.length,'radio')}${PROFILS.map(p=>case_('data-prof',p[0],S.profil===p[0],p[1],bPf.filter(a=>okProfil(a,p[0])).length,'radio')).join('')}</div>
+   <div class="facet"><h3>Type de projet</h3>${PROJETS.map(p=>case_('data-proj',p[0],S.projets.includes(p[0]),p[1],bPj.filter(a=>okProjets(a,[p[0]])).length)).join('')}</div>
+   <div class="facet"><h3>Statut</h3>${[['bientot','Ferment dans 14 jours'],['ouverte','Ferment plus tard'],['perm','Permanentes ou à vérifier'],['fermee','Fermées pour l\'instant']].map(([k,l])=>case_('data-st',k,F.statut.has(k),l,bSt.filter(a=>kSt(a)===k).length)).join('')}</div>
+   <div class="facet"><h3>Financeur</h3>${Object.entries(orgs).sort((a,b)=>b[1]-a[1]).map(([o,n])=>case_('data-org',o,F.org.has(o),o,n)).join('')}</div>
    ${nf?'<button class="btn btn-secondary" data-raz>Effacer les filtres</button>':''}
-  </aside><div class="list"><div class="listhead"><button class="btn btn-secondary fbtn" id="fbtn" aria-expanded="${FOPEN}" aria-controls="facets">${FOPEN?'Fermer les filtres':'Filtres'}${nf?` · ${nf}`:''}</button><div class="search"><input id="q" type="search" placeholder="Rechercher : festival, disque, résidence…" value="${esc(F.q)}" aria-label="Rechercher une aide"></div><span class="muted" style="font-size:14px">${list.length} sur ${base.length} · les plus urgentes d'abord</span></div>
-  ${list.length?list.slice(0,F.shown).map((a,i)=>cardHTML(a,i===0&&statusOf(a).k==='bientot')).join(''):'<div class="empty"><p style="margin:0 0 16px">Aucune aide ne correspond à cette recherche.</p><button class="btn btn-secondary" data-raz>Effacer la recherche et les filtres</button></div>'}
-  ${list.length>F.shown?`<button class="btn btn-secondary more" id="more">Voir ${Math.min(12,list.length-F.shown)} aides de plus</button>`:''}</div></div>${footer()}`;
+   <button class="btn btn-primary fbtn" id="fvoir">Voir ${list.length>1?'les '+list.length+' aides':list.length+' aide'}</button>
+  </aside><div class="list"><div class="listhead"><button class="btn btn-secondary fbtn" id="fbtn" aria-expanded="${FOPEN}" aria-controls="facets">${FOPEN?'Fermer les filtres':'Filtres'}${nf?` · ${nf}`:''}</button><div class="search"><input id="q" type="search" placeholder="Rechercher : festival, disque, résidence…" value="${esc(F.q)}" aria-label="Rechercher une aide"></div><span class="muted" style="font-size:14px">${list.length} aide${list.length>1?'s':''} · les plus urgentes d'abord</span></div>
+  ${list.length?list.slice(0,F.shown).map((a,i)=>cardHTML(a,i===0&&statusOf(a).k==='bientot')).join(''):'<div class="empty"><p style="margin:0 0 16px">Aucune aide ne correspond à tous ces critères.</p><button class="btn btn-secondary" data-raz>Effacer la recherche et les filtres</button></div>'}
+  ${list.length>F.shown?`<button class="btn btn-secondary more" id="more">Voir ${Math.min(12,list.length-F.shown)} aides de plus</button>`:''}
+  ${list.length<=F.shown&&(nFerm||nAutres)?`<div class="aussi"><b>Non affichées</b>${nFerm?`<button class="lien" id="voirferm">${nFerm} aide${nFerm>1?'s':''} fermée${nFerm>1?'s':''} pour l'instant : les afficher</button>`:''}${nAutres?`<button class="lien" id="voirprof">${nAutres} aide${nAutres>1?'s':''} pour d'autres profils : les afficher</button>`:''}</div>`:''}</div></div>${footer()}`;
 }
 function cardHTML(a,hl){const st=statusOf(a),on=S.suivies.includes(a.id);
   return `<a class="card ${hl?'hl':''}" href="#aide-${a.id}"><div class="head"><span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="org">${esc(orgName(a))}</span>${hl?'<span class="flag">À NE PAS MANQUER</span>':''}</span><button class="follow" data-follow="${a.id}" aria-pressed="${on}">${on?'★ Suivie':'☆ Suivre'}</button></div>
@@ -151,9 +181,13 @@ function cardHTML(a,hl){const st=statusOf(a),on=S.suivies.includes(a.id);
   <div class="foot"><div class="kv"><small>MONTANT</small><b>${esc(shortMontant(a)||'Selon le projet')}</b></div><div class="kv"><small>DATE LIMITE</small><b class="mono">${a.prochaine_date_limite?fmtDate(a.prochaine_date_limite):'—'}</b></div><div class="cd">${stHTML(st)}${barHTML(st)}</div></div></a>`;}
 function bindResultats(){
   document.getElementById('fbtn').addEventListener('click',()=>{FOPEN=!FOPEN;render(true);});
-  document.querySelectorAll('[data-raz]').forEach(b=>b.addEventListener('click',()=>{F=F0();S.projets=[];save();render(true);}));
+  document.querySelectorAll('[data-raz]').forEach(b=>b.addEventListener('click',()=>{F=F0();S.projets=[];S.profil=null;save();render(true);}));
   document.querySelectorAll('[data-st]').forEach(i=>i.addEventListener('change',()=>{i.checked?F.statut.add(i.dataset.st):F.statut.delete(i.dataset.st);render(true);}));
-  document.querySelectorAll('[data-proj]').forEach(i=>i.addEventListener('change',()=>{const v=i.dataset.proj;S.projets=i.checked?[...new Set([...S.projets,v])]:S.projets.filter(x=>x!==v);F.org.clear();F.shown=12;save();render(true);}));
+  document.querySelectorAll('[data-prof]').forEach(i=>i.addEventListener('change',()=>{S.profil=i.dataset.prof||null;F.shown=12;save();render(true);}));
+  document.getElementById('fvoir').addEventListener('click',()=>{FOPEN=false;render(true);document.querySelector('.listhead').scrollIntoView();});
+  const vf=document.getElementById('voirferm');if(vf)vf.addEventListener('click',()=>{F.statut.add('fermee');F.shown=Math.max(F.shown,500);render(true);});
+  const vp=document.getElementById('voirprof');if(vp)vp.addEventListener('click',()=>{S.profil=null;save();render(true);});
+  document.querySelectorAll('[data-proj]').forEach(i=>i.addEventListener('change',()=>{const v=i.dataset.proj;S.projets=i.checked?[...new Set([...S.projets,v])]:S.projets.filter(x=>x!==v);F.shown=12;save();render(true);}));
   document.querySelectorAll('[data-org]').forEach(i=>i.addEventListener('change',()=>{i.checked?F.org.add(i.dataset.org):F.org.delete(i.dataset.org);render(true);}));
   const q=document.getElementById('q');if(q){q.addEventListener('input',()=>{F.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{render(true);},250);});}
   const m=document.getElementById('more');if(m)m.addEventListener('click',()=>{F.shown+=12;render(true);});
