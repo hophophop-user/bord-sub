@@ -70,6 +70,10 @@ function sortAides(list){const rank=a=>{const st=statusOf(a);return st.k==='ferm
 const APERCU=/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.local$/.test(location.hostname);
 const abonne=()=>APERCU&&!!S.espace;
 const RESERVE=/^(bord|structure|dossiers|calendrier|nouveau-.*|dossier-.*)$/;// adresses de l'espace abonné
+// Un inscrit qui ne paie pas a droit à un dossier, avec tout l'espace ; l'abonné n'a pas de limite.
+const essai=()=>S.formule==='essai';
+const dossierEnCours=aide=>S.dossiers.find(d=>d.aide===aide&&!['déposé','accepté','refusé'].includes(d.statut));
+const limite=aide=>essai()&&!dossierEnCours(aide)&&mesDossiers().length>=1;
 let SUITE='',NAVK='';
 const MENU_PUB=[['accueil','Accueil','accueil'],['resultats','Trouver une aide','aides'],['offres','Offres','offres']];
 const MENU_ABO=[['bord','Accueil','bord'],['structure','Ma structure','str'],['resultats','Ma recherche','aides'],['dossiers','Mes dossiers','dos']];
@@ -86,7 +90,7 @@ function cote(){
   const [a,b]=SECTIONS_STR.reduce((t,x)=>{const [m,n]=countSec(x);return [t[0]+m,t[1]+n];},[0,0]),al=alertes().length,n={bord:al||'',str:b?Math.round(100*a/b)+' %':'',aides:S.suivies.length?'★ '+S.suivies.length:'',dos:S.dossiers.length||''};
   const dit={bord:'alertes : ',str:'remplie à ',aides:'aides suivies : ',dos:'dossiers : '};
   return `<aside class="side"><a class="brand" href="#bord">${gimic(C.creme,26)}Bòrd Sub</a><nav aria-label="Espace abonné">${MENU_ABO.map(([h,l,k])=>`<a href="#${h}" ${NAVK===k?'class="on" aria-current="page"':''}>${NAVK===k?gimic(C.creme,16):'<span class="sp"></span>'}${l}${n[k]!==''?`<small><span class="lect">${dit[k]}</span>${n[k]}</small>`:''}</a>`).join('')}</nav>
-  <div class="foot"><p>Aperçu : tout reste sur cet ordinateur.</p><a href="#accueil">Voir le portail public</a><button class="quitter" data-quitter>Quitter l'espace</button></div></aside>`;
+  <div class="foot"><p>${essai()?'Essai : votre premier dossier est offert.':'Formule abonné.'}<br>Aperçu : tout reste sur cet ordinateur.</p><a href="#accueil">Voir le portail public</a><button class="quitter" data-quitter>Quitter l'espace</button></div></aside>`;
 }
 const cadre=html=>abonne()?`${filet}<div class="app">${cote()}<div class="zone">${html}</div></div>`:html;
 const sousMenu=k=>abonne()?`<nav class="tabs" aria-label="Ma recherche"><a href="#resultats" ${k==='toutes'?'class="on" aria-current="page"':''}>Toutes les aides</a><a href="#calendrier" ${k==='suivies'?'class="on" aria-current="page"':''}>Aides suivies et dates${S.suivies.length?` · ${S.suivies.length}`:''}</a></nav>`:'';
@@ -117,7 +121,7 @@ function vAccueil(){
   <section class="band creme" id="offres"><div class="wrap"><div class="eyebrow">Trois façons d'utiliser Bòrd Sub</div><h2 style="font-size:clamp(32px,4vw,44px);margin-top:8px">Gratuit pour chercher. Aidé pour déposer.</h2>
   <div class="offers">
    <div class="offer" style="background:var(--blanc)"><h3>Découverte</h3><span class="price">0 €</span><p class="muted" style="margin:0">Pour tout le monde.</p><ul><li>${gimic(C.nuit,14)}Toutes les aides de votre territoire</li><li>${gimic(C.nuit,14)}Fiches claires et liens officiels</li></ul><a class="btn btn-secondary" href="#q1">Trouver mes aides</a></div>
-   <div class="offer" style="background:var(--blanc)"><h3>Assistant <span class="tag soon">BIENTÔT</span></h3><span class="price">Prix à définir</span><p class="muted" style="margin:0">Pour monter vos dossiers vous-même, guidé.</p><ul><li>${gimic(C.nuit,14)}Vos aides suivies et leurs dates dans votre agenda</li><li>${gimic(C.nuit,14)}Textes rédigés avec vous, section par section</li><li>${gimic(C.nuit,14)}Budget équilibré au centime</li><li>${gimic(C.nuit,14)}Vérification des pièces avant dépôt</li></ul><a class="btn btn-secondary" href="#compte">Voir l'espace abonné</a></div>
+   <div class="offer" style="background:var(--blanc)"><h3>Assistant <span class="tag soon">BIENTÔT</span></h3><span class="price">Prix à définir</span><p class="muted" style="margin:0">Pour monter vos dossiers vous-même, guidé.</p><ul><li>${gimic(C.nuit,14)}Vos aides suivies et leurs dates dans votre agenda</li><li>${gimic(C.nuit,14)}Textes rédigés avec vous, section par section</li><li>${gimic(C.nuit,14)}Budget équilibré au centime</li><li>${gimic(C.nuit,14)}Vérification des pièces avant dépôt</li><li>${gimic(C.nuit,14)}<b>Premier dossier offert à l'inscription</b></li></ul><a class="btn btn-secondary" href="#compte">Voir l'espace abonné</a></div>
    <div class="offer dark"><h3>Accompagnement <span class="tag">AU MOIS</span></h3><span class="price">Prix à définir</span><p class="muted" style="margin:0">Sans engagement, avec l'équipe HopHopHop.</p><ul><li>${gimic(C.creme,14)}Un point mensuel sur vos prochaines aides</li><li>${gimic(C.creme,14)}Relecture de vos dossiers avant dépôt</li><li>${gimic(C.creme,14)}L'assistant inclus</li></ul><a class="btn btn-ghost-dark" href="#compte">Voir l'espace abonné</a></div>
   </div></div></section>${footer()}`;
 }
@@ -237,7 +241,7 @@ function vFiche(id){
   <button class="btn btn-secondary" data-follow="${a.id}" aria-pressed="${on}">${on?'★ Dans mon calendrier':'☆ Suivre dans mon calendrier'}</button>
   ${a.url_officielle?`<a class="btn btn-secondary" href="${esc(a.url_officielle)}" target="_blank" rel="noopener">Site officiel ↗</a>`:''}`
   :`${a.url_officielle?`<a class="btn btn-primary" href="${esc(a.url_officielle)}" target="_blank" rel="noopener">Voir le site officiel ↗</a>`:''}
-  <div class="soonbox"><b>Aller plus loin</b><span>Suivez cette aide et montez votre dossier : textes, budget et pièces, étape par étape.</span><a class="btn btn-secondary" href="#nouveau-${a.id}">Monter ce dossier →</a></div>`}
+  <div class="soonbox"><b>Aller plus loin</b><span>Suivez cette aide et montez votre dossier : textes, budget et pièces, étape par étape. Le premier est offert.</span><a class="btn btn-secondary" href="#nouveau-${a.id}">Monter ce dossier →</a></div>`}
   <hr><div><b style="font-size:15px">Besoin d'un coup de main ?</b><br><a href="#offres" style="color:var(--prune);font-weight:600;font-size:14px;text-decoration:none">Accompagnement HopHopHop au mois →</a></div>
   <hr><span class="muted" style="font-size:13px">Vérifiée le ${esc((a.date_derniere_verification||'').split('-').reverse().join('/'))} sur la page officielle.</span></aside></div></div>${footer()}`;
 }
@@ -269,12 +273,18 @@ function icsDates(){const t=x=>String(x||'').replace(/\\/g,'\\\\').replace(/([,;
 /* ---------- Compte ---------- */
 function vCompte(){
   const plus=[['Accueil','Vos chiffres, vos prochaines dates et ce qui demande une action.'],['Ma structure','Vos informations et vos documents, saisis une seule fois.'],['Ma recherche','Les aides de votre territoire, celles que vous suivez et leurs dates limites.'],['Mes dossiers','Textes, budget, pièces et vérification, étape par étape.']];
-  return nav('compte')+`<div class="wrap acct"><div><h1>${SUITE?'Pour continuer, passez à l\'espace abonné.':'L\'espace abonné'}</h1><p class="muted" style="font-size:18px;margin:16px 0 0">Chercher une aide reste gratuit et sans compte. L'espace abonné sert à monter vos dossiers.</p><ul>${plus.map(([t,d])=>`<li>${gimic(C.nuit,18)}<span><b>${t}</b><br><span class="muted" style="font-size:16px">${d}</span></span></li>`).join('')}</ul></div>
+  return nav('compte')+`<div class="wrap acct"><div><h1>${SUITE?'Pour continuer, inscrivez-vous.':'Votre premier dossier est offert.'}</h1><p class="muted" style="font-size:18px;margin:16px 0 0">Chercher une aide reste gratuit et sans compte. L'inscription ouvre l'espace complet pour un premier dossier, sans payer. L'abonnement sert à en monter d'autres.</p><ul>${plus.map(([t,d])=>`<li>${gimic(C.nuit,18)}<span><b>${t}</b><br><span class="muted" style="font-size:16px">${d}</span></span></li>`).join('')}</ul></div>
   <div class="acard"><h2 style="font-size:26px">Les inscriptions ouvrent bientôt</h2><p style="margin:0">Il n'est pas encore possible de créer un compte. En attendant, toutes les aides et leurs fiches sont en accès libre.</p>
   <a class="btn ${APERCU?'btn-secondary':'btn-primary'}" href="#resultats">Trouver une aide</a>
-  ${APERCU?'<div class="soonbox"><b>Aperçu sur cet ordinateur</b><span>Ce bouton n\'apparaît pas sur le site en ligne. Il ouvre l\'espace tel que le verra un abonné.</span></div><button class="btn btn-primary" id="apercu">Ouvrir l\'espace abonné</button>':''}</div></div>${footer()}`;
+  ${APERCU?'<div class="soonbox"><b>Aperçu sur cet ordinateur</b><span>Ces boutons n\'apparaissent pas sur le site en ligne. Choisissez la vue à essayer.</span></div><button class="btn btn-primary" data-apercu="essai">Ouvrir comme inscrit</button><button class="btn btn-secondary" data-apercu="abonne">Ouvrir comme abonné</button>':''}</div></div>${footer()}`;
 }
-function bindCompte(){const b=document.getElementById('apercu');if(b)b.addEventListener('click',()=>{S.espace=true;save();const v=SUITE||'bord';SUITE='';location.hash=v;});}
+function bindCompte(){document.querySelectorAll('[data-apercu]').forEach(b=>b.addEventListener('click',()=>{S.espace=true;S.formule=b.dataset.apercu;save();const v=SUITE||'bord';SUITE='';location.hash=v;}));}
+// Essai déjà utilisé : on propose l'abonnement, sans toucher au dossier commencé
+function vLimite(){const d=mesDossiers()[0];
+  return nav('dos')+`<div class="page"><main class="main wrap"><h1>Votre premier dossier offert est déjà utilisé.</h1><p class="muted" style="margin:0;font-size:18px;max-width:40em">« ${esc(d.titre)} » reste à vous : vous pouvez le finir, l'exporter et le déposer. Pour monter d'autres dossiers, il faut un abonnement.</p>
+  <div class="acts2" style="justify-content:flex-start"><a class="btn btn-primary" href="#dossier-${d.id}-${d.cadre?'redaction':'demarrage'}">Reprendre mon dossier</a><a class="btn btn-secondary" href="#offres">Voir les offres</a></div>
+  <div class="soonbox" style="max-width:520px"><b>Les abonnements ouvrent bientôt</b><span>Pour l'aperçu, vous pouvez passer en vue abonné.</span><button class="btn btn-secondary" id="passer">Voir comme abonné</button></div></main></div>`;}
+function bindLimite(){document.getElementById('passer').addEventListener('click',()=>{S.formule='abonne';save();render();});}
 
 /* ---------- Ma structure ---------- */
 // Tout reste dans le navigateur : les champs dans le stockage local (S.structure), les fichiers dans IndexedDB.
@@ -1072,6 +1082,7 @@ function render(keepScroll){
   else if(h==='structure'){mettre(vStructure());bindStructure();tabbar('str');}
   else if(h==='compte'){mettre(vCompte());bindCompte();tabbar('compte');}
   else if(h==='dossiers'){mettre(vDossiers());bindDossiers();tabbar('dos');}
+  else if(h.startsWith('nouveau-')&&limite(h.slice(8))){mettre(vLimite());bindLimite();tabbar('dos');}
   else if(h.startsWith('nouveau-')){const id=newDossier(h.slice(8));location.replace('#dossier-'+id+'-demarrage');return;}
   else if(h.startsWith('dossier-')){const [,id,tab,sec]=h.split('-');mettre(vDossier(id,tab||'redaction',sec));bindDossier(id,tab||'redaction',sec);tabbar('dos');}
   else {app.innerHTML=vAccueil();bindQ1();tabbar(abonne()?'':h==='offres'?'offres':'accueil');
