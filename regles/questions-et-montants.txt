@@ -388,7 +388,11 @@
 € t=30:$D ; p=15000 ; n=La limite est de 50 000 € par an.
 
 @CNM-004
-! Êtes-vous une entreprise qui produit des disques ? :: Ce crédit d'impôt est réservé aux entreprises.
+! Votre structure produit-elle des disques ? :: Ce crédit d'impôt est réservé aux producteurs de disques.
+! Votre structure est-elle soumise à l'impôt sur les sociétés ? :: Ce crédit d'impôt est réservé aux structures soumises à l'impôt sur les sociétés. Une association peut y avoir droit si elle y est soumise. En cas de doute, demandez à votre comptable ou aux impôts.
+~ Votre structure est-elle à jour de ses impôts et de ses cotisations sociales ? :: Se mettre à jour auprès des impôts et de l'Urssaf : l'agrément en dépend.
+€ [Très petite, petite ou moyenne entreprise] t=40:Dépenses prises en compte ; p=1500000 ; n=C'est un crédit d'impôt, pas une subvention. La limite est celle d'une entreprise pour une année.
+€ [Entreprise plus grande] t=20:Dépenses prises en compte ; p=1500000 ; n=C'est un crédit d'impôt, pas une subvention. La limite est celle d'une entreprise pour une année.
 
 @CNM-005
 ! Votre structure salarie-t-elle les artistes sur scène ? :: L'aide va au producteur qui emploie les artistes.
@@ -396,7 +400,10 @@
 € p=75000 ; n=La limite est de 300 000 € par an. L'argent public ne peut pas dépasser 50 % du budget, sauf majorations prévues au règlement.
 
 @CNM-006
-! Êtes-vous une entreprise de spectacle vivant musical ? :: Ce crédit d'impôt est réservé aux entreprises.
+! Votre structure produit-elle des spectacles musicaux ? :: Ce crédit d'impôt est réservé aux producteurs de spectacles.
+! Votre structure est-elle soumise à l'impôt sur les sociétés ? :: Ce crédit d'impôt est réservé aux structures soumises à l'impôt sur les sociétés. Une association peut y avoir droit si elle y est soumise. En cas de doute, demandez à votre comptable ou aux impôts.
+~ Votre structure est-elle à jour de ses impôts et de ses cotisations sociales ? :: Se mettre à jour auprès des impôts et de l'Urssaf : l'agrément en dépend.
+~ Le spectacle aura-t-il au moins 4 représentations, dans au moins 3 lieux différents ? :: Compléter la tournée : 4 représentations dans 3 lieux différents au moins.
 € [Très petite, petite ou moyenne entreprise] t=30:Dépenses du spectacle prises en compte (500 000 € au plus) ; p=150000 ; n=C'est un crédit d'impôt, pas une subvention : il se demande après les dépenses. La limite est de 750 000 € par entreprise et par an.
 € [Entreprise plus grande] t=15:Dépenses du spectacle prises en compte (500 000 € au plus) ; p=75000 ; n=C'est un crédit d'impôt, pas une subvention. La limite est de 750 000 € par entreprise et par an.
 
@@ -465,7 +472,11 @@
 
 @CNM-020
 ! Êtes-vous éditeur de musique ? :: Ce crédit d'impôt est réservé aux éditeurs.
-€ t=15:Dépenses prises en compte ; n=C'est un crédit d'impôt, pas une subvention.
+! Votre structure est-elle soumise à l'impôt sur les sociétés ? :: Ce crédit d'impôt est réservé aux structures soumises à l'impôt sur les sociétés. Une association peut y avoir droit si elle y est soumise. En cas de doute, demandez à votre comptable ou aux impôts.
+~ Votre structure est-elle à jour de ses impôts et de ses cotisations sociales ? :: Se mettre à jour auprès des impôts et de l'Urssaf : l'agrément en dépend.
+! Le contrat avec l'auteur ou le compositeur date-t-il de 2022 ou après ? :: Le contrat doit avoir été signé à partir du 1er janvier 2022.
+€ [Petite ou moyenne entreprise] t=30:Dépenses du contrat prises en compte (300 000 € au plus) ; p=90000 ; n=C'est un crédit d'impôt, pas une subvention. La limite est de 500 000 € par entreprise et par an.
+€ [Entreprise plus grande] t=15:Dépenses du contrat prises en compte (300 000 € au plus) ; p=45000 ; n=C'est un crédit d'impôt, pas une subvention. La limite est de 500 000 € par entreprise et par an.
 
 @CNM-021
 ! Êtes-vous disquaire indépendant ? :: L'aide leur est réservée.

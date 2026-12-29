@@ -35,6 +35,7 @@ const stHTML=st=>`<span class="st ${st.k}">${ICON[st.k]}${esc(st.w)}</span>`;
 const barHTML=st=>st.n!=null&&st.n>=0&&(st.k==='bientot'||st.k==='ouverte')?`<div class="bar ${st.k}"><i style="width:${Math.max(6,Math.min(100,100*(1-st.n/45)))}%"></i></div>`:'';
 const REGS=()=>new Set(DB.departements.map(d=>d.region));
 const orgName=a=>a.organisme==='Région'?'Région '+a.region:a.organisme==='DRAC'?(REGS().has(a.region)?'DRAC '+a.region:'DRAC (national)'):a.organisme;
+const FAMILLES=()=>{const n={};DB.aides.forEach(a=>{n[a.organisme]=(n[a.organisme]||0)+1;});const O=['Adami','Spedidam','Sacem','CNM'],fin=['DRAC','Région'],k=Object.keys(n);return [...O.filter(x=>n[x]),...k.filter(x=>!O.includes(x)&&!fin.includes(x)),...fin.filter(x=>n[x])];};
 const depObj=c=>DB.departements.find(d=>d.code===c);
 function aidesDuDep(code){return DB.aides.filter(a=>!a.departements.length||a.departements.includes(code));}// sans département : aides nationales seulement
 // Classement relu aide par aide : à qui elle s'adresse, pour quel projet. « * » = appel ouvert à plusieurs profils ou projets.
@@ -67,9 +68,13 @@ const verifLe=()=>DB.aides.map(a=>a.date_derniere_verification||'').sort().pop()
 function sortAides(list){const rank=a=>{const st=statusOf(a);return st.k==='fermee'?3e6:(st.n!=null&&st.n>=0?st.n:(st.k==='perm'?1e6:2e6)+(classer(a)[1]?0:5e5));};return list.slice().sort((x,y)=>rank(x)-rank(y));}
 
 
-/* ---------- Contact : à remplir pour que le bouton final fonctionne ---------- */
-// Un seul des trois suffit. Exemple : email:'bonjour@exemple.fr'
-const CONTACT={nom:'HopHopHop',email:'',tel:'',rdv:''};
+/* ---------- Contact, site et réseaux de HopHopHop ---------- */
+const CONTACT={nom:'HopHopHop',email:'contact@hophophop-conseil.fr',tel:'',rdv:''};
+const SITE='https://hophophop-conseil.fr/';
+const RESEAUX=[['Instagram','https://www.instagram.com/hophophop_consulting/'],['Facebook','https://www.facebook.com/hophophop.consulting'],['LinkedIn','https://www.linkedin.com/in/jeff-bonnier/']];
+const court=u=>u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'');
+const PRUDENCE='HopHopHop essaie de tenir toutes les aides à jour, mais il peut y avoir des oublis ou des erreurs. Avant de déposer, vérifiez toujours sur le site du financeur.';
+const suivre=site=>`<nav class="suivre" aria-label="HopHopHop en ligne">${(site?[['Site web',SITE],...RESEAUX]:RESEAUX).map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join('')}</nav>`;
 
 /* ---------- Menus ---------- */
 let NAVK='';
@@ -82,7 +87,7 @@ function tabbar(active){
   document.getElementById('tabbar').innerHTML=[['accueil','Accueil','accueil'],['resultats','Aides','aides'],['mes-routes','Feuilles de route','routes']].map(([h,l,k])=>`<a href="#${h}" ${k===active?'class="on" aria-current="page"':''}>${k===active?gimic(C.creme,18):'<span class="ring"></span>'}${l}</a>`).join('');
   document.body.classList.add('has-tabbar');
 }
-function footer(){return `<footer>${filet}<div class="wrap"><span class="brand">${gimic(C.creme,20)}Bòrd Sub</span><span>Un service HopHopHop · gratuit et sans compte · sources officielles relues chaque mois</span></div></footer>`;}
+function footer(){return `<footer>${filet}<div class="wrap"><span class="brand">${gimic(C.creme,20)}Bòrd Sub</span><span>Un service HopHopHop · gratuit et sans compte · sources officielles relues chaque mois</span>${suivre(true)}<p class="prudence">${PRUDENCE}</p></div></footer>`;}
 
 /* ---------- Accueil ---------- */
 function vAccueil(){
@@ -98,8 +103,8 @@ function vAccueil(){
   <section class="band creme"><div class="wrap"><div class="sechead"><div><div class="eyebrow">${d?esc(d.nom+' ('+d.code+') · '+d.region):'Aides nationales'}</div><h2>Ça ferme bientôt</h2></div><a class="linkarrow" href="#resultats">Voir toutes les aides →</a></div>
   <div class="dl">${list.map(dlRow).join('')}</div></div></section>
   <section class="band" id="financeurs"><div class="wrap"><div class="eyebrow">Les financeurs suivis</div>
-  <div class="stats"><div><b>${DB.aides.length}</b><span class="muted">aides recensées</span></div><div><b>${DB.departements.length}</b><span class="muted">départements</span></div><div><b>6</b><span class="muted">familles de financeurs</span></div></div>
-  <div class="orgs"><span>Adami</span><span>Spedidam</span><span>Sacem</span><span>CNM</span><span>DRAC</span><span>Conseils régionaux</span></div></div></section>
+  <div class="stats"><div><b>${DB.aides.length}</b><span class="muted">aides recensées</span></div><div><b>${DB.departements.length}</b><span class="muted">départements</span></div><div><b>${FAMILLES().length}</b><span class="muted">familles de financeurs</span></div></div>
+  <div class="orgs">${FAMILLES().map(o=>`<span>${esc(o==='Région'?'Conseils régionaux':o)}</span>`).join('')}</div></div></section>
   ${lienContact()?`<section class="band creme"><div class="wrap">${ctaHTML()}</div></section>`:''}${footer()}`;
 }
 function dlRow(a){const st=statusOf(a),d=parse(a.prochaine_date_limite);return `<a class="dlrow" href="#aide-${a.id}"><div class="date"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${MOIS[d.getMonth()]}</small></div><div style="min-width:0"><div class="org">${esc(orgName(a))}</div><div class="t">${esc(a.programme)}</div></div><div class="m mono muted" style="font-size:13px">${esc(shortMontant(a))}</div><div class="cd">${stHTML(st)}${barHTML(st)}</div></a>`;}
@@ -166,7 +171,7 @@ function vResultats(){
   const nFerm=F.statut.has('fermee')||!F.statut.size?0:bSt.filter(a=>kSt(a)==='fermee').length,nAutres=S.profil?bPf.length-list.length:0;
   const case_=(attr,v,on,l,n,type='checkbox')=>`<label class="${n||on?'':'vide'}"><input type="${type}" ${type==='radio'?'name="profil"':''} ${attr}="${esc(v)}" ${on?'checked':''}>${esc(l)}<span class="c">${n}</span></label>`;
   return nav('aides')+`<div class="summary"><div class="wrap"><div class="ans"><span class="demo" style="font-weight:600">VOS RÉPONSES</span><a class="chip" data-edit href="#q1">${d?`${esc(d.nom)} (${d.code})`:'Choisir mon département'} ✎</a><a class="chip" data-edit href="#q2">${esc(prof?prof[1]:'Tous les profils')} ✎</a><a class="chip" data-edit href="#q3">${esc(proj.length?proj.map(p=>p[1]).join(', '):'Tous les projets')} ✎</a></div>
-  <h1 role="status">${list.length} aide${list.length>1?'s':''} ${proj.length===1?'pour '+esc(proj[0][1].charAt(0).toLowerCase()+proj[0][1].slice(1)):'pour vous'}</h1><p class="muted" style="margin:0">${d?`Aides nationales, de la DRAC et de la Région ${esc(d.region)}.`:'Aides nationales seulement. Choisissez votre département pour voir aussi celles de votre région.'} Base vérifiée le ${verifLe()}.</p></div></div>
+  <h1 role="status">${list.length} aide${list.length>1?'s':''} ${proj.length===1?'pour '+esc(proj[0][1].charAt(0).toLowerCase()+proj[0][1].slice(1)):'pour vous'}</h1><p class="muted" style="margin:0">${d?`Aides nationales, de la DRAC et de la Région ${esc(d.region)}.`:'Aides nationales seulement. Choisissez votre département pour voir aussi celles de votre région.'} Base vérifiée le ${verifLe()}. ${PRUDENCE}</p></div></div>
   <div class="wrap results"><aside class="facets ${FOPEN?'open':''}" id="facets" aria-label="Filtres">
    <div class="facet" role="radiogroup" aria-label="Vous êtes"><h3>Vous êtes</h3>${case_('data-prof','',!S.profil,'Tous les profils',bPf.length,'radio')}${PROFILS.map(p=>case_('data-prof',p[0],S.profil===p[0],p[1],bPf.filter(a=>okProfil(a,p[0])).length,'radio')).join('')}</div>
    <div class="facet"><h3>Type de projet</h3>${PROJETS.map(p=>case_('data-proj',p[0],S.projets.includes(p[0]),p[1],bPj.filter(a=>okProjets(a,[p[0]])).length)).join('')}</div>
@@ -245,7 +250,27 @@ const nb=v=>{const t=String(v??'').replace(/[\s€]/g,'').replace(',','.');retur
 const jourTxt=d=>`${d.getDate()===1?'1er':d.getDate()} ${MOISL[d.getMonth()]} ${d.getFullYear()}`;
 const isoDe=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
-function verdict(a){const r=R(a.id),q=regle(a).q,o={ko:[],verif:[],regler:[],reste:0,total:q.length};
+// Questions communes à toutes les aides : on y répond une seule fois, les réponses servent partout.
+S.commun=S.commun||{};
+const N1=today.getFullYear()-1;
+const QUI=[['asso','Une association'],['societe','Une société'],['autre','Une autre structure'],['perso','Moi, en mon nom'],['nsp','Je ne sais pas']];
+const BILANS=[
+ {k:'n1budget',l:`Le budget de l'année ${N1}`,t:'Ce que votre structure avait prévu de dépenser et de recevoir cette année-là.'},
+ {k:'n1resultat',l:`Le compte de résultat ${N1}`,t:'Ce que votre structure a vraiment dépensé et reçu dans l\'année. Demandez-le à la personne qui tient vos comptes.'},
+ {k:'n1bilan',l:`Le bilan financier ${N1}`,t:'Ce que votre structure possède et ce qu\'elle doit, à la fin de l\'année comptable.'},
+ {k:'n1moral',asso:1,l:`Le bilan moral ${N1}`,t:'Le texte présenté à l\'assemblée générale : ce que l\'association a fait dans l\'année et où elle va. On dit aussi « rapport moral ».'}].map(x=>({...x,com:1}));
+const enStructure=()=>['asso','societe','autre'].includes(S.commun.qui);
+const bilans=()=>enStructure()?BILANS.filter(x=>!x.asso||S.commun.qui==='asso'):[];
+const etatDoc=(r,p)=>p.com?S.commun[p.k]:r.docs[p.k];
+// La fiche ne cite que des structures : une personne seule doit vérifier avant de se lancer.
+const pourStructures=a=>!/artistes?\b|auteur|composit|interprète|comédien|particulier|sociétaire|entreprises? individuelle|micro-entreprise|professionnels de|disquaire|acteurs/i.test(a.beneficiaires||'');
+function pCommun(){const c=S.commun,opts=(n,v,L)=>`<div>${L.map(([k,l])=>`<label class="opt ${v===k?'on':''}"><input type="radio" name="c-${n}" data-com="${n}" value="${k}" ${v===k?'checked':''}>${l}</label>`).join('')}</div>`;
+  return `<section class="commun"><h3>Votre situation</h3><p class="muted">À remplir une seule fois : vos réponses servent pour toutes les aides.</p><div class="qlist"><fieldset class="qoui cas"><legend>Qui demande l'aide ?<small class="muted">Une association ou une société est une « personne morale ». Un·e artiste ou une micro-entreprise demande en son nom.</small></legend>${opts('qui',c.qui,QUI)}</fieldset>
+  ${bilans().map(b=>`<fieldset class="qoui"><legend>Avez-vous ${minus(b.l)} ?<small class="muted">${b.t}</small></legend>${opts(b.k,c[b.k],[['ok','Oui'],['faire','Non'],['sans','Structure trop récente']])}</fieldset>`).join('')}</div></section>`;}
+
+function verdict(a){const r=R(a.id),q=regle(a).q,C=['qui',...bilans().map(b=>b.k)],o={ko:[],verif:[],regler:[],reste:C.filter(k=>!S.commun[k]).length,total:q.length+C.length};
+  if(S.commun.qui==='perso'&&pourStructures(a))o.verif.push(['',`une personne sans structure peut-elle demander cette aide ? La fiche s'adresse à : « ${a.beneficiaires} ».`]);
+  if(S.commun.qui==='nsp')o.verif.push(['','qui signera la demande : vous, ou une association ou une société qui porte le projet ?']);
   q.forEach(([t,question,x],i)=>{const v=r.rep[i];if(!v)o.reste++;else if(v==='oui')return;else if(t==='~')o.regler.push(x);else if(v==='non')o.ko.push(x);else o.verif.push([question,x]);});
   o.k=o.ko.length?'ko':o.reste?'attente':o.verif.length?'verif':o.regler.length?'regler':'ok';
   o.flou=!a.conditions_cles||FLOU.test(a.conditions_cles);
@@ -255,7 +280,8 @@ const VCL={ko:'ko',attente:'neutre',verif:'warn',regler:'warn',ok:'ok'};
 function verdictHTML(a){const v=verdict(a),autres=`<a class="btn btn-secondary sm" href="#resultats">Voir d'autres aides</a>`;
   return `<div class="verdict ${VCL[v.k]}"><b>${v.t}</b>${v.ko.length?`<ul>${v.ko.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${autres}`:''}${v.k!=='ko'&&(v.verif.length||v.regler.length)?`<ul>${v.verif.map(([,x])=>`<li>À vérifier : ${esc(x)}</li>`).join('')}${v.regler.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${v.k!=='ko'&&v.k!=='attente'?`<p>${v.flou?'Notre fiche ne détaille pas toutes les conditions. ':''}C'est le règlement du financeur qui fait foi${a.url_officielle?` : <a href="${esc(a.url_officielle)}" target="_blank" rel="noopener">le lire ↗</a>`:'.'}</p>`:''}</div>`;}
 function pElig(a){const r=R(a.id),q=regle(a).q;
-  return `<h2>Suis-je éligible&nbsp;?</h2><p class="muted">Répondez à ${q.length>1?`ces ${q.length} questions`:'cette question'}. Si vous hésitez, choisissez « Je ne sais pas » : le point ira dans votre feuille de route.</p>
+  return `<h2>Suis-je éligible&nbsp;?</h2><p class="muted">Si vous hésitez, choisissez « Je ne sais pas » : le point ira dans votre feuille de route.</p>
+  ${pCommun()}<h3>Les conditions de cette aide</h3>
   <div class="qlist">${q.map(([,t],i)=>`<fieldset class="qoui"><legend>${esc(t)}</legend><div>${[['oui','Oui'],['non','Non'],['nsp','Je ne sais pas']].map(([v,l])=>`<label class="opt ${r.rep[i]===v?'on':''}"><input type="radio" name="q${i}" data-rep="${i}" value="${v}" ${r.rep[i]===v?'checked':''}>${l}</label>`).join('')}</div></fieldset>`).join('')}</div>
   <div id="direct" aria-live="polite">${verdictHTML(a)}</div>`;}
 
@@ -325,13 +351,14 @@ function piecesOf(a){const t=(a.pieces_a_fournir||'').trim(),items=[];
  const L=['Liste officielle',...items,...(items.length?['Budget prévisionnel','Présentation du projet']:COURANTES)],vus=new Set(),out=[];
  for(const s of L){const d=DOCS.find(x=>x.re.test(s)),k=d.l?d.k:d.k+out.length;if(vus.has(k))continue;vus.add(k);out.push({...d,k,l:d.l||s,url:d.k==='ref'?a.url_conditions_pdf||a.url_officielle:''});}
  if(a.mode_depot){const cnm=/CNM/.test(a.mode_depot),compte=/compte|espace/i.test(a.mode_depot);out.splice(1,0,{...DOCS[1],l:cnm?'Un espace personnel CNM, avec l\'affiliation':compte?'Un compte sur le site de dépôt':'Un accès au site où déposer le dossier',d:/20 jours ouvrés/.test(a.mode_depot)?28:0,t:esc(a.mode_depot)});}
+ out.push(...bilans().filter(b=>S.commun[b.k]!=='sans').map(b=>({...b,note:' Souvent demandé aux structures : à confirmer dans la liste officielle.'})));
  return out;}
 const ditOui=p=>p.oui||'Je l\'ai',ditNon=p=>p.non||'À préparer';
-function docsBilan(a){const r=R(a.id),P=piecesOf(a);return {P,ok:P.filter(p=>r.docs[p.k]==='ok'),faire:P.filter(p=>r.docs[p.k]!=='ok'&&r.docs[p.k]!=='sans'),sans:P.filter(p=>r.docs[p.k]==='sans')};}
+function docsBilan(a){const r=R(a.id),P=piecesOf(a);return {P,ok:P.filter(p=>etatDoc(r,p)==='ok'),faire:P.filter(p=>etatDoc(r,p)!=='ok'&&etatDoc(r,p)!=='sans'),sans:P.filter(p=>etatDoc(r,p)==='sans')};}
 function docsHTML(a){const b=docsBilan(a),n=b.faire.length;return `<div class="verdict ${n?'warn':'ok'}"><b>${n?`Il vous manque ${n} élément${n>1?'s':''} sur ${b.P.length-b.sans.length}`:'Vous avez tout ce qu\'il faut'}</b>${n?`<ul>${b.faire.map(p=>`<li>${esc(p.l)}${p.d?` : comptez environ ${p.d} jours`:''}</li>`).join('')}</ul>`:''}</div>`;}
 function pDocs(a){const r=R(a.id);
   return `<h2>Avez-vous tous les documents&nbsp;?</h2><p class="muted">Dites où vous en êtes. Rien n'est à envoyer ici.</p>
-  <div class="qlist">${piecesOf(a).map(p=>`<fieldset class="qoui"><legend>${esc(p.l)}<small class="muted">${p.t}${p.url?` ${lien(esc(p.url),'L\'ouvrir')}`:''}</small></legend><div>${[['ok',ditOui(p)],['faire',ditNon(p)],...(p.k==='ref'||p.k==='budget'||p.k==='pres'?[]:[['sans','Pas concerné·e']])].map(([v,l])=>`<label class="opt ${r.docs[p.k]===v?'on':''}"><input type="radio" name="d-${p.k}" data-doc="${p.k}" value="${v}" ${r.docs[p.k]===v?'checked':''}>${l}</label>`).join('')}</div></fieldset>`).join('')}</div>
+  <div class="qlist">${piecesOf(a).map(p=>`<fieldset class="qoui"><legend>${esc(p.l)}<small class="muted">${p.t}${p.note||''}${p.url?` ${lien(esc(p.url),'L\'ouvrir')}`:''}</small></legend><div>${[['ok',ditOui(p)],['faire',ditNon(p)],...(p.k==='ref'||p.k==='budget'||p.k==='pres'?[]:[['sans','Pas concerné·e']])].map(([v,l])=>`<label class="opt ${etatDoc(r,p)===v?'on':''}"><input type="radio" name="d-${p.k}" ${p.com?'data-com':'data-doc'}="${p.k}" value="${v}" ${etatDoc(r,p)===v?'checked':''}>${l}</label>`).join('')}</div></fieldset>`).join('')}</div>
   <div id="direct" aria-live="polite">${docsHTML(a)}</div>`;}
 
 /* ---------- Feuille de route ---------- */
@@ -344,13 +371,13 @@ function etapes(a){const v=verdict(a),b=docsBilan(a),c=calcul(a),q=regle(a).q,r=
   const dejaLicence=v.regler.some(x=>/licence/i.test(x)),contact=/contacter|appeler|rendez-vous/i,F=b.faire;
   if(F.some(p=>p.k==='ref')||v.flou)put(0,'ref','Lire le règlement et la liste des pièces sur le site officiel',a.url_conditions_pdf||a.url_officielle);
   v.ko.forEach((x,i)=>put(0,'ko'+i,'Vérifier avant d\'aller plus loin : '+x));
-  v.verif.forEach(([,x],i)=>put(0,'v'+i,'Vérifier avec le financeur : '+x));
+  v.verif.forEach(([,x],i)=>put(0,'v:'+x,'Vérifier avec le financeur : '+x));
   if(v.reste)put(0,'reste',`Répondre aux ${v.reste>1?v.reste+' questions':'questions'} d'éligibilité restantes`);
   if(!c.connu||c.max==null)put(0,'mt',c.connu?'Calculer le montant à demander':'Demander au financeur quel montant est raisonnable pour votre projet');
   v.regler.forEach(x=>put(contact.test(x)||/licence|affilier/i.test(x)?0:1,'r:'+x,x));
   const cpt=F.find(p=>p.k==='compte');if(cpt)put(0,'d:compte',`${/CNM/.test(cpt.l)?'Créer votre espace CNM et demander l\'affiliation (20 jours ouvrés)':'Créer votre accès au site de dépôt'}`,'');
   F.filter(p=>!['ref','compte','budget','pres'].includes(p.k)&&!(p.k==='licence'&&dejaLicence)).forEach(p=>put(p.d?0:1,'d:'+p.k,'Obtenir : '+minus(p.l)));
-  if(F.some(p=>p.k==='pres'))put(2,'d:pres','Écrire la présentation du projet, avec le plan ci-dessous');
+  if(F.some(p=>p.k==='pres'))put(2,'d:pres','Écrire la présentation du projet, avec le plan donné plus bas');
   if(F.some(p=>p.k==='budget'))put(2,'d:budget','Faire le budget : le total des dépenses doit être égal au total des recettes');
   put(2,'coherence','Vérifier que les sommes et les dates sont les mêmes partout dans le dossier');
   put(3,'relire','Faire relire le dossier par quelqu\'un qui ne connaît pas le projet');
@@ -390,19 +417,24 @@ function lienContact(a){if(CONTACT.email)return `mailto:${CONTACT.email}?subject
 const contactClair=()=>[CONTACT.email,CONTACT.tel,CONTACT.rdv].filter(Boolean).join(' · ');
 function ctaHTML(a){const u=lienContact(a);
   return `<section class="cta"><div><span class="eyebrow">${a?'Et maintenant':'Accompagnement'}</span><h2>${a?'On le monte ensemble ?':'Vous préférez être accompagné·e ?'}</h2><p>${a?`${CONTACT.nom} peut relire votre dossier, vous aider sur le budget ou le monter avec vous.${CONTACT.email?' Votre feuille de route est déjà résumée dans le message : il ne reste qu\'à l\'envoyer.':''}`:`${CONTACT.nom} vous aide à choisir la bonne aide, à faire le budget et à monter le dossier.`}</p></div>
-  <div class="ctab">${u?`<a class="btn btn-primary" href="${esc(u)}" ${/^http/.test(u)?'target="_blank" rel="noopener"':''}>${CONTACT.email?`Écrire à ${CONTACT.nom}`:CONTACT.rdv?'Prendre rendez-vous':`Appeler ${CONTACT.nom}`}</a><span>${esc(contactClair())}</span>`:'<button class="btn btn-primary" disabled>Demander un accompagnement</button><span>Coordonnées bientôt disponibles.</span>'}${a&&u&&!CONTACT.email?'<button class="btn btn-ghost-dark sm" id="copier">Copier mon résumé</button>':''}</div></section>`;}
+  <div class="ctab">${u?`<a class="btn btn-primary" href="${esc(u)}" ${/^http/.test(u)?'target="_blank" rel="noopener"':''}>${CONTACT.email?`Écrire à ${CONTACT.nom}`:CONTACT.rdv?'Prendre rendez-vous':`Appeler ${CONTACT.nom}`}</a><span>${esc(contactClair())}</span><a class="btn btn-ghost-dark" href="${SITE}" target="_blank" rel="noopener">Voir le site ↗</a>`:'<button class="btn btn-primary" disabled>Demander un accompagnement</button><span>Coordonnées bientôt disponibles.</span>'}${a&&u?'<button class="btn btn-ghost-dark sm" id="copier">Copier mon résumé</button>':''}</div>${a?suivre():''}</section>`;}
 
 /* ---------- PDF et agenda ---------- */
-function imprimer(a){const r=R(a.id),E=etapes(a),b=docsBilan(a),c=calcul(a),v=verdict(a);let p=document.getElementById('print');if(!p){p=document.createElement('div');p.id='print';document.body.appendChild(p);}
-  p.innerHTML=`<div class="pfilet"><i></i><i></i><i></i><i></i><i></i></div><p class="psur">Feuille de route · ${esc(orgName(a))}</p><h1>${esc(r.projet||a.programme)}</h1>${r.projet?`<p class="psous">${esc(a.programme)}</p>`:''}
-  <dl class="presume">${resume(a).map(([k,x])=>`<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
+const lp=(u,t)=>/^https?:/.test(u||'')?`<a href="${esc(u)}">${esc(t||court(u))}</a>`:'';
+function imprimer(a){const r=R(a.id),E=etapes(a),b=docsBilan(a),c=calcul(a),v=verdict(a),cible=dateCible(a),n=cible?days(cible):null;let p=document.getElementById('print');if(!p){p=document.createElement('div');p.id='print';document.body.appendChild(p);}
+  const pts=[...v.ko,...v.verif.map(([,x])=>'À vérifier : '+x),...v.regler],lg=(k,x,cl='')=>`<tr class="${cl}"><th>${k}</th><td>${x}</td></tr>`;
+  const ordre=[...b.faire,...b.ok],d8=e=>e.d?`<b>${e.d.getDate()===1?'1er':e.d.getDate()}</b><span>${MOISL[e.d.getMonth()]}</span>`:`<b>${e.quand.replace(/\D/g,'')}</b><span>étape</span>`;
+  p.innerHTML=`<header class="phead"><div class="pmarque">${gimic(C.creme,22)}<b>Bòrd Sub</b><span>Feuille de route du ${jourTxt(today)}</span></div><h1>${esc(r.projet||a.programme)}</h1><p>${r.projet?esc(a.programme)+' · ':''}${esc(orgName(a))}</p></header>
+  <dl class="presume"><div><dt>${c.fixe?'Somme fixe':'À demander'}</dt><dd>${c.conseil!=null?(c.fixe?'':'<small>jusqu\'à</small> ')+eur(c.conseil):c.connu?'À calculer':'À voir avec le financeur'}</dd></div><div><dt>À déposer</dt><dd>${cible?`<small>avant le</small> ${jourTxt(parse(cible))}`:'Date à choisir'}</dd>${n!=null?`<small>${n===0?'aujourd\'hui':`dans ${n} jour${n>1?'s':''}`}</small>`:''}</div><div><dt>Documents</dt><dd>${b.ok.length} sur ${b.P.length-b.sans.length}</dd><small>${b.faire.length?`${b.faire.length} à préparer`:'tout est prêt'}</small></div></dl>
+  <section class="pverdict ${VCL[v.k]}"><b>Éligibilité : ${minus(v.t)}</b>${pts.length?`<ul>${pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</section>
   ${alertesRoute(a).map(x=>`<p class="palerte">${esc(x)}</p>`).join('')}
-  <h2>Ce qu'il reste à faire</h2>${E.map(e=>`<div class="pph"><h3>${e.nom}<span>${e.quand}</span></h3><ul class="pcases">${e.l.map(x=>`<li class="${r.fait[x.k]?'vu':''}">${esc(x.t)}</li>`).join('')}</ul></div>`).join('')}
-  ${b.ok.length?`<h2>Ce que vous avez déjà</h2><ul class="pcases">${b.ok.map(x=>`<li class="vu">${esc(x.l)}</li>`).join('')}</ul>`:''}
-  <h2>Combien demander</h2>${c.conseil!=null?`<p><b>${c.fixe?'':'Jusqu\'à '}${eur(c.conseil)}</b>${c.lignes.length?'. '+esc(c.lignes.join(' ; ')):''}</p>${c.reste>0?`<p>Reste à trouver ailleurs : ${eur(c.reste)}.</p>`:''}`:`<p>${esc(a.montant_resume?`La fiche indique : « ${a.montant_resume} »`:'La fiche ne donne pas de montant : posez la question au financeur.')}</p>`}${c.m.n?`<p>${esc(c.m.n)}</p>`:''}${c.alertes.map(x=>`<p class="palerte">${esc(x)}</p>`).join('')}
-  <h2>Le plan de votre dossier</h2><ol class="pplan">${plan(a).map(([t,q])=>`<li><b>${t}.</b> ${esc(q)}</li>`).join('')}</ol>
-  <h2>Où déposer</h2><p>${esc(a.mode_depot||'')}<br>${esc(a.url_officielle||'')}</p><p class="psmall">Règles relues le ${esc((a.date_derniere_verification||'').split('-').reverse().join('/'))}. Le règlement du financeur fait foi.</p>
-  <div class="pcta"><b>On le monte ensemble ?</b><p>${CONTACT.nom} peut relire votre dossier, vous aider sur le budget ou le monter avec vous.</p>${contactClair()?`<p><b>${esc(contactClair())}</b></p>`:''}</div>`;
+  <h2><i>1</i>Ce qu'il vous reste à faire</h2><div class="pcal">${E.map(e=>`<div class="pph"><div class="pdate">${d8(e)}</div><div><h3>${e.nom}</h3><ul class="pcases">${e.l.map(x=>`<li class="${r.fait[x.k]?'vu':''}">${esc(x.t)}${lp(x.plus)?`&nbsp;: ${lp(x.plus,'ouvrir la page')}`:''}</li>`).join('')}</ul></div></div>`).join('')}</div>
+  <h2><i>2</i>Vos documents</h2><table class="pdocs"><thead><tr><th>Document</th><th>Ce que c'est, où le trouver</th><th>État</th></tr></thead><tbody>${ordre.map(x=>{const ok=etatDoc(r,x)==='ok';return `<tr><th>${esc(x.l)}</th><td>${x.t.replace(/ ↗/g,'')}${x.url?' '+lp(x.url,'Ouvrir la page'):''}</td><td class="${ok?'pret':'afaire'}">${ok?'✓ Prêt':esc(ditNon(x))}</td></tr>`;}).join('')}</tbody></table>${b.P.some(x=>x.note)?`<p class="psmall">Les documents de l'année ${N1} sont souvent demandés aux structures : à confirmer dans la liste officielle.</p>`:''}
+  <div class="pbloc"><h2><i>3</i>La somme à demander</h2><table class="psomme">${c.total!=null?lg('Budget total du projet',eur(c.total)):''}${c.total!=null?lg('Argent déjà trouvé',eur(c.trouve)):''}${c.besoin!=null?lg('Il vous manque',eur(c.besoin)):''}${c.lignes.length?lg('Calcul du financeur',c.lignes.map(esc).join('<br>')):''}${c.conseil!=null?lg(c.fixe?'Somme fixe':'À demander, au plus',eur(c.conseil),'fort'):lg('Montant',esc(a.montant_resume?`La fiche indique : « ${a.montant_resume} »`:'La fiche ne donne pas de montant : posez la question au financeur.'))}${c.reste>0?lg('Reste à trouver ailleurs',eur(c.reste)):''}</table>${c.m.n?`<p class="psmall">${esc(c.m.n)}</p>`:''}${c.alertes.map(x=>`<p class="palerte">${esc(x)}</p>`).join('')}</div>
+  <div class="pbloc"><h2><i>4</i>Le plan de votre dossier</h2><p>Répondez à ces questions avec vos mots, dans cet ordre.</p><table class="pplan">${plan(a).map(([t,q])=>lg(t,esc(q))).join('')}</table></div>
+  <div class="pbloc"><h2><i>5</i>Où déposer</h2><p>${esc(a.mode_depot||'Voir la fiche officielle.')}</p>${lp(a.url_officielle)?`<p>Fiche officielle : ${lp(a.url_officielle)}</p>`:''}${lp(a.url_conditions_pdf)&&a.url_conditions_pdf!==a.url_officielle?`<p>Règlement : ${lp(a.url_conditions_pdf)}</p>`:''}</div>
+  <section class="pcta"><div><b>On le monte ensemble ?</b><p>${CONTACT.nom} peut relire votre dossier, vous aider sur le budget ou le monter avec vous.</p></div><div><a class="pmail" href="mailto:${CONTACT.email}">${CONTACT.email}</a><a href="${SITE}">${court(SITE)}</a><span>${RESEAUX.map(([k,u])=>`<a href="${u}">${k}</a>`).join(' · ')}</span></div></section>
+  <p class="psmall">${PRUDENCE} Fiche relue le ${esc((a.date_derniere_verification||'').split('-').reverse().join('/'))}.</p>`;
   typo(p);const t=document.title;document.title='Feuille de route - '+(r.projet||a.programme);setTimeout(()=>{window.print();document.title=t;},50);}
 function telecharger(nom,txt,type){const u=URL.createObjectURL(new Blob([txt],{type})),l=document.createElement('a');l.href=u;l.download=nom;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}
 function agenda(a){const t=x=>String(x||'').replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\r?\n/g,'\\n'),jour=d=>isoDe(d).replace(/-/g,''),nom=R(a.id).projet||a.programme;
@@ -414,7 +446,7 @@ function agenda(a){const t=x=>String(x||'').replace(/\\/g,'\\\\').replace(/([,;]
 /* ---------- Vue du parcours ---------- */
 const ETAPES=[['Suis-je éligible ?',pElig],['Combien demander ?',pMontant],['Mes documents',pDocs],['Ma feuille de route',pRoute]];
 function vRoute(id,n){const a=DB.aides.find(x=>x.id===id);if(!a||sansParcours(a))return vFiche(id);
-  const r=R(id),v=verdict(a),b=docsBilan(a),fait=[v.k!=='attente',calcul(a).pret&&Object.values(r.val).some(x=>nb(x)!=null),b.P.every(p=>r.docs[p.k]),false];
+  const r=R(id),v=verdict(a),b=docsBilan(a),fait=[v.k!=='attente',calcul(a).pret&&Object.values(r.val).some(x=>nb(x)!=null),b.P.every(p=>etatDoc(r,p)),false];
   return nav('routes')+`<div class="wrap parcours"><div class="crumb"><a href="#aide-${id}">← Fiche de l'aide</a></div><div class="ptit"><span class="eyebrow">${esc(orgName(a))}</span><h1>${esc(a.programme)}</h1></div>
   <nav class="etapes" aria-label="Étapes"><ol>${ETAPES.map(([t],i)=>`<li class="${n===i+1?'on ':''}${fait[i]?'fait':''}"><a href="#route-${id}-${i+1}" ${n===i+1?'aria-current="step"':''}><span class="num">${fait[i]?'✓':i+1}</span><b>${t}</b></a></li>`).join('')}</ol></nav>
   <main class="pcorps">${ETAPES[n-1][1](a)}
@@ -423,6 +455,7 @@ function bindRoute(id,n){const a=DB.aides.find(x=>x.id===id);if(!a||sansParcours
   const dir=h=>{const d=document.getElementById('direct');if(d){d.innerHTML=h;typo(d);}};
   document.querySelectorAll('[data-rep]').forEach(i=>i.addEventListener('change',()=>{r.rep[i.dataset.rep]=i.value;touche(id);render(true);}));
   document.querySelectorAll('[data-doc]').forEach(i=>i.addEventListener('change',()=>{r.docs[i.dataset.doc]=i.value;touche(id);render(true);}));
+  document.querySelectorAll('[data-com]').forEach(i=>i.addEventListener('change',()=>{S.commun[i.dataset.com]=i.value;touche(id);render(true);}));
   document.querySelectorAll('[data-cas]').forEach(i=>i.addEventListener('change',()=>{const av=casDe(a);r.cas=+i.dataset.cas;const ap=casDe(a);// une somme n'est gardée que si elle désigne la même chose
     for(const k of ['t','u'])for(let j=0;j<4;j++)if(((av[k]||[])[j]||[])[1]!==((ap[k]||[])[j]||[])[1])delete r.val[k+j];touche(id);render(true);}));
   document.querySelectorAll('[data-val]').forEach(i=>i.addEventListener('input',()=>{r.val[i.dataset.val]=i.value;i.setAttribute('aria-invalid',i.value.trim()!==''&&nb(i.value)==null);touche(id);dir(montantHTML(a));}));
