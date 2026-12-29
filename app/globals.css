@@ -484,6 +484,10 @@ tr.nat td{color:var(--sec);font-style:italic}
 .rgroup .ritem+.ritem{margin-top:10px}
 .back{display:inline-flex;align-items:center;min-height:32px;font-size:14px;color:var(--sec);text-decoration:none}
 .back:hover,.dprog:hover{text-decoration:underline}
+#facets .fbtn{display:none}
+.facet label.vide{color:var(--sec);opacity:.65}
+.listhead{scroll-margin-top:84px}
+.aussi{display:flex;flex-direction:column;gap:6px;align-items:flex-start;background:var(--creme);border-radius:16px;padding:16px 20px}.aussi .lien{min-height:36px;text-align:left}
 /* en-tête et étapes du dossier */
 .dhead{align-items:flex-end;flex-wrap:nowrap}
 .dtit{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
@@ -539,7 +543,7 @@ button.mark:hover{text-decoration:underline}
 }
 @media (max-width:900px){
   .main{padding-block:20px 48px}
-  .fbtn{display:inline-flex}
+  .fbtn,#facets .fbtn{display:inline-flex}
   .facets.open{display:flex;border:1.5px solid var(--nuit);border-radius:20px;padding:20px}
   .facet label{min-height:44px}
   .facet input{width:22px;height:22px}
