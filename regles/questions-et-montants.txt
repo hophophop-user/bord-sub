@@ -1,0 +1,1010 @@
+# Bòrd Sub : questions d'éligibilité et règles de montant, écrites à partir des fiches de la base (v5, 29/12/2026).
+# Une question ne dit jamais plus que la fiche. « Oui » est toujours la bonne réponse.
+#   @ID, ID          aides concernées
+#   ! question :: explication          un « non » rend l'aide inaccessible
+#   ~ question :: action               un « non » peut se régler avant le dépôt : l'action va dans la feuille de route
+#   € règle ; règle                    montant. € [cas] règle ; règle quand le montant dépend d'un choix
+#       t=40:libellé   pourcentage maximum de ce que désigne le libellé      p=15000   plafond de l'aide
+#       u=150:libellé  euros par unité      f=5000  somme fixe      pp=750:libellé  plafond par unité      pm=15  nombre d'unités maximum
+#       min=6000       minimum demandé sur la première somme saisie          n=texte   précision affichée
+# Abréviations : $T budget total, $D dépenses, $CE coût employeur, $BA budget artistique, $S salaires bruts
+# Après toute modification : python3 regles/generer_regles.py chemin/aides-metier.json
+
+@ADA-001
+! Êtes-vous artiste-interprète (chant, instrument, direction, jeu, danse) ? :: Cette bourse est réservée aux artistes-interprètes.
+~ Êtes-vous associé·e de l'Adami ? :: Demander à devenir associé·e de l'Adami.
+~ Vos premières dépenses auront-elles lieu au moins 2 mois après le dépôt ? :: Décaler les premières dépenses : le dépôt se fait au moins 2 mois avant.
+€ p=4000 ; min=1500 ; n=La somme versée est imposable.
+
+@ADA-002
+! Produisez-vous vous-même votre enregistrement (vous êtes artiste-producteur) ? :: Cette aide s'adresse aux artistes qui produisent leur propre enregistrement.
+~ Votre projet comprend-il une vidéo ? :: Prévoir une vidéo : elle est obligatoire pour cette aide.
+€ [Jusqu'à 20 artistes salariés] p=15000 ; n=S'y ajoutent un forfait de 2 500 € pour la vidéo et un forfait de 2 500 € pour la promotion. Un bonus égalité femmes-hommes de 20 % existe : il se demande dès le dépôt.
+€ [Plus de 20 artistes salariés] p=20000 ; n=S'y ajoutent un forfait de 2 500 € pour la vidéo et un forfait de 2 500 € pour la promotion. Un bonus égalité femmes-hommes de 20 % existe : il se demande dès le dépôt.
+
+@ADA-003
+! Êtes-vous artiste-interprète, ou votre structure est-elle celle d'un·e artiste ? :: Cette aide est réservée aux artistes-interprètes et à leurs structures.
+€ [Sans coproducteur extérieur] p=8000
+€ [En coproduction avec une structure qui n'est pas celle d'un artiste] t=40:Dépenses de promotion, hors taxes ; p=8000
+
+@ADA-004
+! Votre structure salarie-t-elle les artistes du spectacle ? :: L'aide va au producteur du spectacle, celui qui établit les fiches de paie des artistes.
+! Y aura-t-il au moins 3 artistes salariés à chaque concert ? :: Il faut au moins 3 artistes salariés par représentation.
+~ Avez-vous déjà des dates de concert confirmées ? :: Faire confirmer des dates : un nombre minimum est demandé, il est indiqué dans le PDF des conditions.
+€ u=150:Nombre de services de répétition (en additionnant tous les artistes) ; u=300:Nombre de cachets (en additionnant tous les artistes) ; p=20000 ; n=Si vos artistes sont payés au mois, le calcul se fait à 3 000 € brut par mois au plus.
+
+@ADA-005
+! Êtes-vous un·e artiste qui produit son propre projet ? :: Cette aide s'adresse aux artistes-producteurs.
+! Votre projet comprend-il un enregistrement ? :: L'enregistrement est obligatoire dans cette aide.
+! Votre projet réunit-il au moins 3 volets (enregistrement compris) ? :: Il faut au moins 3 volets, dont l'enregistrement.
+
+@ADA-006
+! Votre structure salarie-t-elle les artistes de la première partie ? :: L'aide va au producteur de spectacle.
+~ Avez-vous comparé votre projet à la grille de critères de l'Adami ? :: Lire la grille de critères et les délais dans le PDF des conditions.
+€ t=70:$S ; u=250:Nombre de représentations ; p=6000
+
+@ADA-007
+! Êtes-vous comédien·ne ? :: Ce programme est réservé aux comédien·nes.
+! Êtes-vous associé·e de l'Adami, avec au moins 1 500 € de droits Adami sur 5 ans ? :: Il faut être associé·e et avoir perçu au moins 1 500 € de droits sur 5 ans.
+! Votre dernière aide Déclencheur date-t-elle de plus de 5 ans (ou n'en avez-vous jamais eu) ? :: Il faut 5 ans entre deux aides, et 2 aides au plus par artiste.
+€ [Première phase : la bourse] p=5000 ; n=La bourse va de 2 000 à 5 000 €.
+€ [Deuxième phase] f=12000 ; u=100:Nombre de cachets (en additionnant tous les artistes) ; p=45000 ; n=45 000 € est le maximum pour les trois phases réunies.
+€ [Troisième phase] f=6000
+
+@ADA-008
+! Votre structure salarie-t-elle les artistes du spectacle ? :: L'aide va au producteur de spectacle.
+~ Vos représentations tiennent-elles sur 9 mois au plus ? :: Regrouper les dates sur 9 mois au plus.
+€ u=150:Nombre de services de répétition (en additionnant tous les artistes) ; u=300:Nombre de cachets (en additionnant tous les artistes) ; p=20000 ; n=Si vos artistes sont payés au mois, le calcul se fait à 3 000 € brut par mois au plus.
+
+@ADA-009
+! Votre structure salarie-t-elle les artistes du spectacle ? :: L'aide va au producteur de spectacle.
+! Y aura-t-il au moins 3 artistes salariés à chaque représentation ? :: Il faut au moins 3 artistes salariés par représentation.
+~ Avez-vous au moins 4 représentations confirmées sur 9 mois ? :: Faire confirmer au moins 4 représentations sur 9 mois.
+€ u=150:Nombre de services de répétition (en additionnant tous les artistes) ; u=300:Nombre de cachets (en additionnant tous les artistes) ; p=20000 ; n=Si vos artistes sont payés au mois, le calcul se fait à 3 000 € brut par mois au plus.
+
+@ADA-010
+! Êtes-vous comédien·ne ? :: Ce programme est réservé aux comédien·nes.
+! Êtes-vous associé·e de l'Adami, avec au moins 1 500 € de droits Adami sur 5 ans ? :: Il faut être associé·e et avoir perçu au moins 1 500 € de droits sur 5 ans.
+! Votre dernière aide Déclencheur date-t-elle de plus de 5 ans (ou n'en avez-vous jamais eu) ? :: Il faut 5 ans entre deux aides, et 2 aides au plus par artiste.
+€ [La bourse] p=3000
+€ [La production] t=80:Rémunération des artistes (450 € par jour et par artiste au plus) ; f=20000 ; p=45000 ; n=45 000 € est le maximum pour toutes les étapes réunies.
+€ [La diffusion] f=3000
+
+@ADA-011
+! Êtes-vous artiste-interprète ? :: Cette bourse est réservée aux artistes-interprètes.
+! Est-ce votre premier projet audiovisuel ? :: L'aide concerne un premier projet.
+€ p=5000
+
+@ADA-012
+! Êtes-vous artiste-interprète ? :: Cette bourse est réservée aux artistes-interprètes.
+! Est-ce votre premier projet de théâtre ou de danse ? :: L'aide concerne un premier projet de théâtre ou de danse.
+€ p=5000
+
+@SPE-001
+! Votre structure salarie-t-elle les artistes du spectacle ? :: L'aide va au producteur, celui qui emploie les artistes.
+~ Avez-vous au moins 6 représentations réparties sur au moins 5 jours (4 jours à partir de 8 artistes) ? :: Compléter la tournée : 6 représentations sur 5 jours au moins.
+~ Prévoyez-vous 10 répétitions au plus ? :: Limiter à 10 répétitions dans la demande.
+~ Chaque artiste touche-t-il au moins 120 € par répétition et 175 € par concert ? :: Revoir les cachets : 120 € par répétition et 175 € par concert au minimum.
+~ Vos dates ont-elles lieu après la réunion de la commission ? :: Choisir une commission qui se réunit avant la première date.
+€ [Moins de 8 artistes] t=40:$CE ; min=6000 ; n=Les cachets comptent pour 250 € (répétition) et 500 € (concert) au plus.
+€ [8 artistes ou plus] t=50:$CE ; min=6000 ; n=Les cachets comptent pour 250 € (répétition) et 500 € (concert) au plus.
+
+@SPE-002
+! Votre structure salarie-t-elle les artistes du spectacle ? :: L'aide va au producteur de spectacle.
+~ Vos représentations s'étalent-elles sur au moins 8 jours ? :: Compléter les dates : 8 jours de représentation au moins.
+~ Prévoyez-vous 20 répétitions au plus ? :: Limiter à 20 répétitions dans la demande.
+~ Avez-vous vérifié que les cachets respectent les minimums de la Spedidam ? :: Vérifier les cachets avec la grille de la Spedidam.
+€ [Moins de 8 artistes] t=30:$CE ; min=6000 ; n=Les cachets comptent pour 250 € (répétition) et 500 € (représentation) au plus.
+€ [8 artistes ou plus] t=40:$CE ; min=6000 ; n=Les cachets comptent pour 250 € (répétition) et 500 € (représentation) au plus.
+
+@SPE-003
+! Organisez-vous un festival de musique ou de chanson ? :: Cette aide est réservée aux festivals de musique ou de chanson.
+! Le festival compte-t-il au moins 6 représentations sur au moins 3 jours ? :: Il faut 6 représentations sur 3 jours au moins.
+! Dure-t-il 31 jours au plus ? :: Le festival ne doit pas dépasser 31 jours.
+~ Chaque artiste touche-t-il au moins 175 € par concert ? :: Revoir les cachets : 175 € au minimum.
+~ Le festival commence-t-il dans les 6 mois après la commission ? :: Choisir une commission qui se réunit moins de 6 mois avant le festival.
+€ t=40:$CE ; n=Chaque cachet compte pour 500 € au plus.
+
+@SPE-004
+! Votre structure emploie-t-elle les artistes qui voyagent ? :: L'aide va à la structure qui emploie les artistes.
+~ Avez-vous au moins 3 dates dans 3 lieux différents ? :: Trouver 3 dates dans 3 lieux différents.
+~ Le voyage a-t-il lieu après la commission, et dans les 6 mois qui suivent ? :: Choisir une commission qui se réunit avant le départ, dans les 6 mois.
+€ [En Europe] t=65:Prix de tous les billets ; pp=750:Nombre d'artistes qui voyagent ; pm=15
+€ [Hors d'Europe] t=65:Prix de tous les billets ; pp=1500:Nombre d'artistes qui voyagent ; pm=15 ; n=Pour les départements et collectivités d'outre-mer, le pourcentage monte à 80 %.
+
+@SPE-005
+! Votre structure produit-elle le spectacle ? :: L'aide va au producteur de spectacle.
+! S'agit-il d'une musique composée exprès pour ce spectacle ? :: L'aide porte sur la création d'une bande originale.
+~ Les musiciens sont-ils payés au moins 120 € ou 185 € brut, selon le type de séance ? :: Vérifier les minimums (120 € et 185 € brut) sur la fiche officielle.
+~ Le travail a-t-il lieu après la commission ? :: Choisir une commission qui se réunit avant les séances.
+€ t=60:Coût employeur des musiciens + prix de la commande ; n=La commande compte pour 3 000 € au plus (3 500 € si le compositeur joue aussi), et le travail pour 10 jours au plus.
+
+@SPE-006
+! Votre structure produit-elle le spectacle ou le disque ? :: L'aide va au producteur du spectacle ou du disque.
+~ La vidéo sera-t-elle réalisée après la commission, dans les 6 mois ? :: Caler le tournage après la commission, dans les 6 mois.
+~ Sera-t-elle mise en ligne au plus tard 3 mois après ? :: Prévoir la mise en ligne dans les 3 mois.
+€ t=80:Frais de réalisation de la vidéo ; p=2500 ; n=L'aide baisse de 20 % si le logo de la Spedidam n'apparaît pas.
+
+@SPE-007
+! Êtes-vous une école qui forme des musiciens ou des danseurs ? :: Cette aide est réservée aux écoles.
+! La formation délivre-t-elle un diplôme, et l'école est-elle reconnue par le ministère de la Culture ? :: Il faut une formation diplômante dans une école reconnue.
+€ t=50:Coût employeur des enseignants
+
+@SPE-008
+! Êtes-vous un lieu qui accueille un·e artiste en résidence ? :: L'aide va au lieu d'accueil.
+! Cet·te artiste est-il ou elle lauréat·e de Génération Spedidam ? :: L'aide est réservée aux artistes de Génération Spedidam.
+€ t=100:Coûts de la résidence concernés par l'aide
+
+@SPE-009
+! Êtes-vous un organisme culturel qui participe à un salon professionnel ou qui l'organise ? :: L'aide concerne les salons professionnels du spectacle vivant.
+~ Avez-vous contacté la Spedidam ? :: Contacter la Spedidam avant de déposer : l'accès se fait sur demande.
+
+@SPE-010
+! Organisez-vous un festival d'au moins 5 000 places ? :: La jauge minimale est de 5 000 places.
+
+@SPE-011
+! Organisez-vous un festival d'au moins 800 places (600 en musique classique) ? :: La jauge minimale est de 800 places, 600 en classique.
+€ t=100:$CE ; p=25000
+
+@SPE-012
+! Êtes-vous un organisme culturel ? :: Cette aide s'adresse aux organismes culturels.
+! Organisez-vous des actions d'éducation artistique et culturelle ? :: C'est l'objet de l'aide.
+~ Avez-vous contacté la Spedidam ? :: Contacter la Spedidam avant de déposer : l'accès se fait sur demande.
+
+@SPE-013
+! Êtes-vous un organisme culturel, un festival ou une structure de formation ? :: Cette aide leur est réservée.
+! La manifestation informe-t-elle les artistes sur leurs droits, avec un exposé de la Spedidam ? :: C'est l'objet de l'aide.
+~ Avez-vous contacté la Spedidam ? :: Contacter la Spedidam avant de déposer : l'accès se fait sur demande.
+€ t=100:$D ; p=7000
+
+@SPE-014
+! Êtes-vous producteur audiovisuel ? :: L'aide va au producteur audiovisuel.
+! La remise de prix est-elle diffusée dans un média ? :: La diffusion dans un média est l'objet de l'aide.
+
+@SPE-015
+! Votre structure salarie-t-elle les artistes du spectacle ? :: L'aide va au producteur, celui qui emploie les artistes.
+! Y a-t-il au moins 8 artistes ? :: L'aide est réservée aux ensembles d'au moins 8 artistes.
+~ Avez-vous au moins 4 représentations, sur 6 mois au plus ? :: Trouver 4 représentations sur 6 mois au plus.
+~ Prévoyez-vous 10 répétitions au plus ? :: Limiter à 10 répétitions dans la demande.
+! Est-ce votre seule demande de l'année à la Spedidam pour un spectacle ou un festival ? :: Une seule aide par an est possible.
+€ t=50:$CE ; min=6000 ; n=Les cachets comptent pour 250 € (répétition) et 500 € (concert) au plus.
+
+@SPE-016
+! Êtes-vous une scène pluridisciplinaire d'au moins 300 places ? :: L'aide est réservée à ces scènes.
+~ Réunissez-vous 3 à 5 salles partenaires ? :: Trouver 3 à 5 salles partenaires.
+! Le spectacle réunit-il au moins 8 artistes ? :: Il faut au moins 8 artistes.
+~ Avez-vous contacté la Spedidam ? :: Contacter la Spedidam : l'accès se fait sur demande.
+€ t=25:Prix d'achat du spectacle (cession) ; t=50:Voyages ; t=50:Transport du matériel ; p=12000
+
+@SAC-001
+! Êtes-vous auteur·rice ou compositeur·rice ? :: Ce programme est réservé aux auteurs et compositeurs.
+
+@SAC-002
+! Êtes-vous auteur·rice ou compositeur·rice ? :: Cette aide est réservée aux auteurs et compositeurs.
+! Produisez-vous votre projet vous-même, sans label ? :: L'aide concerne l'autoproduction.
+€ f=5000
+
+@SAC-003
+! Êtes-vous un ensemble, un festival ou un diffuseur ? :: L'aide va à la structure qui commande ou produit le concert.
+! S'agit-il de musique de création contemporaine ? :: L'aide est réservée à cette esthétique.
+€ t=50:Prix de la commande au compositeur ; t=30:$BA ; p=15000
+
+@SAC-004
+! Votre structure produit-elle le spectacle ? :: L'aide va au producteur de spectacle.
+! Est-ce un spectacle musical pour le jeune public ? :: L'aide est réservée au jeune public.
+€ t=40:$BA ; p=10000
+
+@SAC-005
+! Êtes-vous compositeur·rice ? :: L'aide est réservée aux compositeurs.
+! Est-ce votre première musique de long métrage ? :: Le bonus concerne un premier long métrage.
+! Le projet se passe-t-il d'autres aides de la Sacem ? :: Cette aide ne se cumule pas avec une autre aide de la Sacem.
+€ p=2000
+
+@SAC-006
+! Êtes-vous compositeur·rice ? :: La bourse est réservée aux compositeurs.
+! Composez-vous la musique d'un documentaire ? :: La bourse concerne la musique de documentaire.
+€ f=2000
+
+@SAC-007
+! Êtes-vous compositeur·rice ou producteur de long métrage ? :: L'aide leur est réservée.
+! Le projet se passe-t-il d'autres aides de la Sacem ? :: Cette aide ne se cumule pas.
+€ p=20000
+
+@SAC-008
+! Produisez-vous un court métrage ? :: L'aide concerne le court métrage.
+~ Passez-vous par une structure partenaire de la Sacem ? :: Contacter une structure partenaire : la demande passe par elle.
+€ f=2500
+
+@SAC-009
+! Êtes-vous producteur ou éditeur ? :: L'aide va au producteur ou à l'éditeur.
+! Le projet se passe-t-il d'autres aides de la Sacem ? :: Cette aide ne se cumule pas.
+€ [Fiction] p=15000
+€ [Documentaire] p=5000
+
+@SAC-010
+! Êtes-vous producteur audiovisuel ou auteur-réalisateur ? :: L'aide leur est réservée.
+! Est-ce un documentaire sur la musique, en développement ? :: L'aide concerne le développement de documentaires musicaux.
+€ p=2000
+
+@SAC-011
+! Êtes-vous éditeur de musique ? :: L'aide est réservée aux éditeurs.
+! S'agit-il de musique contemporaine ? :: L'aide est réservée à cette esthétique.
+€ t=50:Montant de votre investissement ; p=10000 ; n=L'aide va de 1 000 à 10 000 €, avec 30 000 € au plus par an et par éditeur.
+
+@SAC-012
+! Êtes-vous éditeur de musique ? :: L'aide est réservée aux éditeurs.
+€ t=50:Montant de votre investissement ; p=10000 ; n=Le volet 1 va de 2 500 à 10 000 €.
+
+@SAC-013
+! Êtes-vous éditeur de librairie musicale (musique mise à disposition pour l'image) ? :: L'aide leur est réservée.
+€ [Volet 1] t=50:Montant de votre investissement ; p=12000 ; n=L'aide va de 2 500 à 12 000 €.
+€ [Volet 2] t=50:Montant de votre investissement ; p=10000 ; n=L'aide va de 2 500 à 10 000 €.
+
+@SAC-014
+! Organisez-vous un festival audiovisuel ? :: L'aide va aux festivals audiovisuels.
+
+@SAC-015
+! Organisez-vous un festival de musiques actuelles ou pour le jeune public ? :: L'aide est réservée à ces festivals.
+€ t=10:Dépenses artistiques du festival
+
+@SAC-016
+! Êtes-vous une formation de jazz professionnelle ? :: L'aide est réservée aux formations de jazz professionnelles.
+€ p=5000
+
+@SAC-017
+! Êtes-vous une structure culturelle ou médico-sociale ? :: L'aide va à une structure culturelle ou médico-sociale.
+~ Un·e auteur·rice-compositeur·rice participe-t-il ou elle au projet ? :: Trouver un·e auteur·rice-compositeur·rice pour le projet.
+€ f=3000
+
+@SAC-018
+! Êtes-vous une structure de formation ? :: L'aide va aux structures de formation.
+! La formation porte-t-elle sur la musique à l'image ? :: L'aide concerne la musique à l'image.
+€ p=30000
+
+@SAC-019
+! Êtes-vous une structure culturelle ? :: L'aide va à une structure culturelle.
+~ Un·e auteur·rice-compositeur·rice participe-t-il ou elle au projet ? :: Trouver un·e auteur·rice-compositeur·rice pour le projet.
+
+@SAC-020
+! Êtes-vous une structure culturelle ? :: L'aide va à une structure culturelle.
+~ Un·e auteur·rice-compositeur·rice participe-t-il ou elle au projet ? :: Trouver un·e auteur·rice-compositeur·rice pour le projet.
+~ Travaillez-vous avec un orchestre à l'école ? :: Trouver un orchestre à l'école partenaire.
+
+@SAC-021
+! Êtes-vous producteur ou éditeur ? :: L'aide va au producteur ou à l'éditeur.
+! S'agit-il d'une fiction pour la télévision ? :: L'aide concerne la fiction TV.
+! Le projet se passe-t-il d'autres aides de la Sacem ? :: Cette aide ne se cumule pas.
+€ [Téléfilm unitaire] p=10000
+€ [Série] p=15000
+
+@SAC-022
+! Êtes-vous une société de production ? :: L'aide va aux sociétés de production.
+! S'agit-il d'un court métrage musical ? :: L'aide concerne le court métrage musical.
+! Le projet se passe-t-il d'autres aides de la Sacem ? :: Cette aide ne se cumule pas.
+€ p=4000
+
+@SAC-023
+! Êtes-vous producteur audiovisuel ? :: L'aide va au producteur audiovisuel.
+! S'agit-il d'un documentaire musical ? :: L'aide concerne le documentaire musical.
+! Le projet se passe-t-il d'autres aides de la Sacem ? :: Cette aide ne se cumule pas.
+€ p=10000
+
+@SAC-024
+! Êtes-vous producteur audiovisuel ? :: L'aide va au producteur audiovisuel.
+! S'agit-il d'un long métrage musical ? :: L'aide concerne le long métrage musical.
+! Le projet se passe-t-il d'autres aides de la Sacem ? :: Cette aide ne se cumule pas.
+€ p=25000
+
+@SAC-025
+! Votre structure produit-elle le spectacle ? :: L'aide va à la structure productrice.
+! Le spectacle musical se joue-t-il au Festival Off d'Avignon ? :: L'aide est réservée au Off d'Avignon.
+€ t=50:Prix de la commande au compositeur ; t=30:$BA ; p=8000
+
+@SAC-026
+! Accueillez-vous un·e compositeur·rice en résidence ? :: L'aide va à la structure qui accueille.
+! S'agit-il de musique de création contemporaine ? :: L'aide est réservée à cette esthétique.
+€ t=30:$T ; p=10000 ; n=La bourse du compositeur est comprise.
+
+@SAC-027
+! Êtes-vous un festival, un lieu, une académie ou un ensemble ? :: L'aide va à ces structures.
+! La résidence concerne-t-elle un·e compositeur·rice de musique contemporaine ? :: L'aide est réservée à cette esthétique.
+€ [Résidence de recherche ou d'écriture] t=30:$T ; p=15000
+€ [Résidence de diffusion] t=30:$T ; p=5000
+
+@SAC-028
+! Êtes-vous un organisme de formation ? :: L'aide va aux organismes de formation.
+
+@SAC-029
+! Êtes-vous un lieu permanent de musiques actuelles ? :: L'aide est réservée à ces lieux.
+
+@SAC-030
+! Êtes-vous un lieu qui programme des concerts ? :: L'aide va aux lieux de diffusion.
+! Est-ce une programmation musicale pour le jeune public ? :: Le programme Salles Mômes concerne le jeune public.
+€ t=40:$BA ; p=10000
+
+@SAC-031
+! Êtes-vous membre de la Sacem ? :: L'appel est réservé aux sociétaires de la Sacem.
+~ Un·e poète participe-t-il ou elle au projet ? :: Trouver un·e poète pour le projet.
+
+@SAC-032
+! Êtes-vous un café, un hôtel, un restaurant ou un camping avec une licence restauration ou licence IV ? :: L'aide leur est réservée.
+~ Avez-vous un contrat avec la Sacem ? :: Régulariser votre contrat avec la Sacem.
+€ u=200:Nombre de concerts
+
+@SAC-033
+! Êtes-vous auteur·rice-compositeur·rice pour le jeune public ? :: L'aide est réservée à la création jeune public.
+€ f=4000
+
+@SAC-034
+! Votre structure produit-elle le spectacle ? :: L'aide va au producteur de spectacle.
+! Votre structure existe-t-elle depuis au moins 1 an ? :: Il faut au moins 1 an d'existence.
+~ Avez-vous la licence 2 d'entrepreneur de spectacles ? :: $LIC
+! Le spectacle dure-t-il au moins 60 minutes ? :: La durée minimale est de 60 minutes.
+! Avez-vous eu moins de 2 aides de ce type cette année ? :: La limite est de 2 aides par an.
+€ p=15000
+
+@SAC-035
+! Votre structure produit-elle le spectacle ? :: L'aide va au producteur de spectacle.
+! Est-ce un spectacle d'humour d'au moins 50 minutes ? :: L'aide concerne l'humour, avec une durée minimale de 50 minutes.
+€ p=10000
+
+@SAC-036
+! Produisez-vous ou coproduisez-vous le concert ? :: L'aide va au producteur ou coproducteur.
+! Les œuvres jouées ont-elles moins de 10 ans ? :: Les œuvres doivent avoir moins de 10 ans.
+~ Avez-vous au moins 2 représentations ? :: Trouver au moins 2 représentations.
+€ t=30:Frais artistiques du concert ; p=10000
+
+@SAC-037
+! Votre structure accompagne-t-elle un·e compositeur·rice de musique contemporaine ? :: L'aide va à la structure qui accompagne.
+~ L'accompagnement dure-t-il au moins 6 mois ? :: Prévoir un accompagnement d'au moins 6 mois.
+€ f=12000 ; n=10 000 € vont à la structure et 2 000 € au compositeur ou à la compositrice. Seuls 8 projets sont retenus par an.
+
+@SAC-038
+! Accueillez-vous un·e compositeur·rice pour un projet de transmission ? :: L'aide va à la structure qui accueille.
+! S'agit-il de musique de création contemporaine ? :: L'aide est réservée à cette esthétique.
+€ t=30:$T ; p=10000
+
+@SAC-039
+! Êtes-vous une scène nationale ou un autre lieu de diffusion ? :: L'aide va aux lieux de diffusion.
+€ [Scène nationale] f=15000
+€ [Autre lieu] t=40:$D ; p=10000
+
+@SAC-040
+! Êtes-vous membre de la Sacem ? :: Le prix est réservé aux membres de la Sacem.
+€ f=2500
+
+@CNM-001
+! Produisez-vous des disques depuis au moins 1 an ? :: Il faut au moins 1 an d'activité.
+! La production de disques représente-t-elle au moins la moitié de votre chiffre d'affaires ? :: Le seuil est de 50 % du chiffre d'affaires.
+! Votre chiffre d'affaires atteint-il 30 000 € ? :: Le minimum est de 30 000 €.
+€ t=40:$D ; p=20000 ; n=La limite est de 100 000 € par an.
+
+@CNM-002
+! Avez-vous déjà produit au moins 2 projets de disque ? :: Il faut au moins 2 projets produits.
+
+@CNM-003
+! Êtes-vous éditeur, ou producteur de disques ou de vidéos ? :: L'aide leur est réservée.
+~ La vidéo sera-t-elle diffusée après la date limite de dépôt ? :: Attendre la date limite de dépôt avant de diffuser la vidéo.
+€ t=30:$D ; p=15000 ; n=La limite est de 50 000 € par an.
+
+@CNM-004
+! Êtes-vous une entreprise qui produit des disques ? :: Ce crédit d'impôt est réservé aux entreprises.
+
+@CNM-005
+! Votre structure salarie-t-elle les artistes sur scène ? :: L'aide va au producteur qui emploie les artistes.
+! Au moins la moitié des représentations ont-elles lieu après la date limite ? :: La moitié des dates au plus peut avoir eu lieu dans les 12 mois précédents.
+€ p=75000 ; n=La limite est de 300 000 € par an. L'argent public ne peut pas dépasser 50 % du budget, sauf majorations prévues au règlement.
+
+@CNM-006
+! Êtes-vous une entreprise de spectacle vivant musical ? :: Ce crédit d'impôt est réservé aux entreprises.
+€ [Très petite, petite ou moyenne entreprise] t=30:Dépenses du spectacle prises en compte (500 000 € au plus) ; p=150000 ; n=C'est un crédit d'impôt, pas une subvention : il se demande après les dépenses. La limite est de 750 000 € par entreprise et par an.
+€ [Entreprise plus grande] t=15:Dépenses du spectacle prises en compte (500 000 € au plus) ; p=75000 ; n=C'est un crédit d'impôt, pas une subvention. La limite est de 750 000 € par entreprise et par an.
+
+@CNM-007
+! Payez-vous la taxe sur les spectacles au CNM ? :: Le droit de tirage vient de la taxe que vous avez payée.
+! Votre compte entrepreneur au CNM atteint-il 1 000 € ? :: Le minimum est de 1 000 €.
+
+@CNM-008
+! Êtes-vous une salle de petite ou moyenne capacité ? :: L'aide leur est réservée.
+~ Programmez-vous au moins 30 représentations ? :: Vérifier le nombre de représentations : 30 au moins (voir la fiche).
+
+@CNM-009
+! Organisez-vous des concerts comme promoteur-diffuseur depuis au moins 1 an ? :: Il faut au moins 1 an d'activité.
+! Vos financements publics représentaient-ils 10 % du budget ou moins l'an dernier ? :: Au-delà de 10 % d'argent public, l'aide n'est pas ouverte.
+€ t=50:$D ; p=20000 ; n=C'est la limite pour une année.
+
+@CNM-010
+! Est-ce un festival de musiques actuelles ou de variétés ? :: L'aide est réservée à ces festivals.
+! Le budget atteint-il 100 000 € ? :: Le budget minimum est de 100 000 €.
+! Le festival programme-t-il au moins 10 formations ? :: Il faut au moins 10 formations.
+! Est-ce au moins la 2e édition ? :: Une première édition n'est pas aidée.
+€ t=10:$D ; p=180000
+
+@CNM-011
+! Exploitez-vous une salle déjà en activité ? :: L'aide est réservée aux salles en activité.
+~ Les achats ou travaux sont-ils encore à faire ? :: Ne rien engager avant le dépôt : les investissements antérieurs ne sont pas aidés.
+~ Avez-vous des devis de moins de 6 mois ? :: Demander des devis récents (moins de 6 mois).
+€ [Moins de 50 000 € de dépenses] t=50:$D ; p=150000
+€ [50 000 € de dépenses ou plus] t=30:$D ; p=150000
+
+@CNM-012
+! Avez-vous un projet de nouvelle salle de petite ou moyenne taille ? :: L'aide concerne les nouvelles salles.
+€ t=30:$D ; p=200000
+
+@CNM-013
+! Êtes-vous propriétaire ou exploitant d'une salle ou d'un festival depuis plus de 3 ans ? :: Il faut plus de 3 ans d'activité.
+~ Avez-vous un diagnostic écrit de votre lieu ? :: Faire réaliser un diagnostic : il est demandé avant l'investissement.
+€ t=60:Montant de l'investissement, hors taxes ; p=500000 ; min=30000
+
+@CNM-014
+! Êtes-vous un lieu, un festival ou un producteur ? :: L'aide leur est réservée.
+
+@CNM-015
+! Êtes-vous un lieu de diffusion ? :: Ce plan concerne les lieux de diffusion.
+
+@CNM-016
+! Êtes-vous auteur·rice ou compositeur·rice affilié·e ? :: L'aide est réservée aux auteurs et compositeurs affiliés.
+! Vos revenus, tous métiers confondus, sont-ils inférieurs à 60 000 € par an ? :: Le plafond de revenus est de 60 000 € par an.
+€ f=20000 ; n=Une formation s'ajoute à la somme.
+
+@CNM-017
+! Êtes-vous auteur·rice ou compositeur·rice affilié·e ? :: L'aide est réservée aux auteurs et compositeurs affiliés.
+! Avez-vous touché au moins 2 000 € de revenus artistiques sur 2023-2025 ? :: Le minimum est de 2 000 € sur ces trois années.
+! Vos revenus sont-ils inférieurs à 50 000 € ? :: Le plafond de revenus est de 50 000 €.
+€ f=10000 ; n=Une formation s'ajoute à la somme.
+
+@CNM-018
+! Êtes-vous éditeur de musique ? :: L'aide est réservée aux éditeurs.
+! L'édition représente-t-elle plus de la moitié de votre chiffre d'affaires ? :: Le seuil est de 50 % du chiffre d'affaires.
+! Avez-vous perçu au moins 4 000 € de droits ? :: Le minimum est de 4 000 €.
+€ t=45:$D ; p=25000 ; n=La limite est de 125 000 € par an.
+
+@CNM-019
+! Êtes-vous éditeur de musique contemporaine ou de jazz de création ? :: L'aide leur est réservée.
+€ t=40:$D ; p=45000 ; n=C'est la limite pour une année.
+
+@CNM-020
+! Êtes-vous éditeur de musique ? :: Ce crédit d'impôt est réservé aux éditeurs.
+€ t=15:Dépenses prises en compte ; n=C'est un crédit d'impôt, pas une subvention.
+
+@CNM-021
+! Êtes-vous disquaire indépendant ? :: L'aide leur est réservée.
+€ t=50:Charges de l'année concernées par l'aide ; t=70:Investissements ; p=30000 ; n=C'est la limite pour une année.
+
+@CNM-022
+! Voulez-vous ouvrir ou reprendre un magasin de disques indépendant ? :: L'aide concerne ces projets.
+€ t=50:$D ; p=40000
+
+@CNM-023
+! Êtes-vous artiste, label, éditeur ou producteur ? :: L'aide leur est réservée.
+! Le déplacement a-t-il lieu à l'étranger ? :: L'aide concerne les déplacements à l'international.
+€ [Dans l'Espace économique européen] t=50:Coût du déplacement ; pp=800:Nombre de personnes qui voyagent
+€ [Ailleurs dans le monde] t=50:Coût du déplacement ; pp=1400:Nombre de personnes qui voyagent
+
+@CNM-024
+! Êtes-vous artiste, label, éditeur, producteur, manager ou agent ? :: L'aide leur est réservée.
+! Le projet développe-t-il des musiques actuelles à l'étranger ? :: L'aide concerne l'international.
+€ t=50:$D ; p=25000 ; n=L'aide commence à 400 €.
+
+@CNM-025
+! Êtes-vous artiste, label, éditeur, producteur, manager ou agent ? :: L'aide leur est réservée.
+! Le projet développe-t-il des musiques actuelles à l'étranger ? :: L'aide concerne l'international.
+~ Avez-vous un ou deux partenaires prêts à cosigner ? :: Trouver un cosignataire pour une aide de 30 000 à 50 000 €, deux au-delà.
+€ t=50:$D ; p=100000
+
+@CNM-026
+! Êtes-vous artiste, label, éditeur, producteur, manager ou agent ? :: L'aide leur est réservée.
+! Le projet développe-t-il du jazz à l'étranger ? :: L'aide concerne le jazz à l'international.
+€ t=50:$D ; p=10000 ; n=L'aide commence à 400 €.
+
+@CNM-027
+! Êtes-vous artiste, label, éditeur, producteur, manager ou agent ? :: L'aide leur est réservée.
+! Le projet développe-t-il du jazz à l'étranger ? :: L'aide concerne le jazz à l'international.
+~ Avez-vous un partenaire prêt à cosigner ? :: Trouver un cosignataire.
+€ t=50:$D ; p=50000 ; n=L'aide commence à 10 000 €. En dessous, voir le premier volet jazz.
+
+@CNM-028
+! Êtes-vous artiste, label, éditeur, producteur, manager ou agent ? :: L'aide leur est réservée.
+! Le projet développe-t-il de la musique classique à l'étranger ? :: L'aide concerne le classique à l'international.
+€ t=50:$D ; p=20000 ; n=L'aide commence à 400 €.
+
+@CNM-029
+! Êtes-vous artiste, label, éditeur, producteur, manager ou agent ? :: L'aide leur est réservée.
+! Le projet développe-t-il de la musique classique à l'étranger ? :: L'aide concerne le classique à l'international.
+€ t=50:$D ; p=80000 ; n=L'aide commence à 20 000 €. En dessous, voir le premier volet classique.
+
+@CNM-030
+! Êtes-vous une micro-entreprise ou une PME d'au moins 1 an ? :: Il faut au moins 1 an d'existence.
+! Votre projet est-il innovant ? :: L'aide concerne l'innovation.
+€ t=40:$D ; p=30000
+
+@CNM-031
+! Êtes-vous une micro-entreprise ou une PME d'au moins 1 an ? :: Il faut au moins 1 an d'existence.
+! Avez-vous au moins 1 personne en CDI ? :: Il faut au moins 1 CDI.
+! Votre projet est-il innovant ? :: L'aide concerne l'innovation.
+€ t=40:$D ; p=150000
+
+@CNM-032
+! Êtes-vous une PME d'au moins 3 ans ? :: Il faut au moins 3 ans d'existence.
+! Avez-vous au moins 1 personne en CDI ? :: Il faut au moins 1 CDI.
+€ t=50:$D ; p=85000
+
+@CNM-033
+! Êtes-vous une PME d'au moins 3 ans, aujourd'hui fragilisée ? :: L'aide est réservée aux PME fragilisées d'au moins 3 ans.
+! Avez-vous au moins 1 personne en CDI ? :: Il faut au moins 1 CDI.
+€ t=25:$D ; p=170000
+
+@CNM-034
+! Êtes-vous un organisme culturel de dimension nationale ? :: L'aide leur est réservée.
+~ Les frais d'inscription des artistes sont-ils de 50 € ou moins ? :: Ramener les frais d'inscription des artistes à 50 € au plus.
+€ t=40:$D ; p=150000 ; n=C'est la limite pour une année.
+
+@CNM-035
+! Êtes-vous une association nationale d'au moins 1 an ? :: L'aide est réservée aux associations nationales d'au moins 1 an.
+! Avez-vous au moins 1 personne en CDI ? :: Il faut au moins 1 CDI.
+€ t=40:$D ; p=100000 ; n=C'est la limite pour une année.
+
+@CNM-036
+! Êtes-vous un organisme de formation certifié Qualiopi ? :: La certification Qualiopi est obligatoire.
+€ t=30:$D ; p=80000 ; n=C'est la limite pour une année.
+
+@CNM-037
+! Votre structure existe-t-elle depuis au moins 1 an ? :: Il faut au moins 1 an d'existence.
+! Le projet sert-il la transition écologique ? :: C'est l'objet de l'aide.
+€ [Association d'accompagnement] t=40:$D ; p=80000
+€ [Innovation ou mutualisation] t=40:$D ; p=150000
+
+@CNM-038
+! Votre structure existe-t-elle depuis au moins 1 an ? :: Il faut au moins 1 an d'existence.
+! Le projet sert-il l'égalité ou l'inclusion ? :: C'est l'objet de l'aide.
+€ t=50:$D ; p=80000 ; n=C'est la limite pour une année.
+
+@CNM-039
+! Votre structure est-elle installée outre-mer ? :: Le fonds est réservé aux structures ultramarines.
+
+@CNM-040
+~ Avez-vous repéré un appel à projets ouvert dans votre région ? :: Regarder les appels de votre région sur le site du CNM.
+
+@ADSV-projet
+! Êtes-vous un·e artiste ou un groupe professionnel, ou la structure qui le porte ? :: L'aide est réservée aux équipes musicales professionnelles.
+~ Avez-vous parlé de votre projet au conseiller musique de la DRAC ? :: Appeler le conseiller ou la conseillère musique de la DRAC avant de déposer.
+~ Avez-vous au moins un partenaire de production ? :: Trouver au moins un partenaire de production.
+~ Avez-vous des contrats pour des représentations (cession ou coréalisation) ? :: Faire signer des contrats de représentation ; le minimum dépend de la région.
+! Est-ce votre seule demande de l'année pour cet·te artiste ? :: Une seule demande par artiste et par an.
+
+@ADSV-convention
+! Êtes-vous un·e artiste ou un groupe professionnel, ou la structure qui le porte ? :: L'aide est réservée aux équipes musicales professionnelles.
+~ Avez-vous parlé de votre projet au conseiller musique de la DRAC ? :: Appeler le conseiller ou la conseillère musique de la DRAC avant de déposer.
+~ Avez-vous un projet pour les 2 à 4 prochaines années ? :: Écrire un projet sur 2, 3 ou 4 ans.
+! Est-ce votre seule demande de l'année pour cet·te artiste ? :: Une seule demande par artiste et par an.
+
+@DRAC-festival
+! Votre structure organise-t-elle le festival ? :: L'aide va à la structure qui organise.
+~ Avez-vous la licence d'entrepreneur de spectacles ? :: $LIC
+~ Êtes-vous à jour de vos cotisations et de vos impôts ? :: Demander vos attestations (Urssaf, impôts) et régler ce qui bloque.
+
+@DRA-056
+! Êtes-vous compositeur·rice, et demandez-vous en votre nom ? :: L'aide va à une personne, pas à une structure.
+! S'agit-il d'écrire une œuvre originale ? :: L'aide concerne l'écriture d'une œuvre originale.
+€ p=38000 ; n=L'aide va de 7 000 à 38 000 €.
+
+@DRA-057
+~ Plusieurs structures portent-elles le projet ensemble ? :: Trouver une ou plusieurs structures partenaires.
+~ Le projet s'étale-t-il sur 2 ans ? :: Construire le projet sur deux années.
+€ p=40000 ; n=C'est le total pour 2 ans.
+
+@DRA-058
+! Êtes-vous une scène pluridisciplinaire ? :: L'aide va aux scènes pluridisciplinaires.
+~ Avez-vous choisi un·e compositeur·rice à associer ? :: Choisir un·e compositeur·rice pour deux ans.
+€ f=50000 ; n=25 000 € par an pendant 2 ans.
+
+@DRA-059
+! Êtes-vous une fanfare, une harmonie ou une société musicale en association ? :: Le plan est réservé à ces ensembles amateurs.
+
+@DRA-060
+! Êtes-vous un lieu de production, de diffusion ou d'enseignement ? :: L'aide leur est réservée.
+! S'agit-il de travaux ou d'équipement ? :: L'aide concerne l'investissement.
+
+@DRA-061
+! Votre lieu a-t-il un label de l'État, ou le demande-t-il ? :: Cette aide concerne les structures labellisées ou candidates.
+
+@DRA-062
+! Êtes-vous un club ou une discothèque qui programme des artistes DJ ? :: Cette reconnaissance leur est réservée.
+
+@DRA-063
+! Êtes-vous une association, une collectivité ou une entreprise ? :: L'aide va à une structure, pas à une personne.
+
+@DRA-064, DRA-065
+! Travaillez-vous dans les musiques actuelles en Bretagne ? :: L'appel est réservé à la Bretagne.
+
+@DRA-066
+! Travaillez-vous dans les musiques actuelles en Provence-Alpes-Côte d'Azur ? :: L'appel est réservé à cette région.
+
+@DRA-067
+! Êtes-vous une école, un collège ou une collectivité ? :: L'aide leur est réservée.
+
+@REG-001
+! Êtes-vous une équipe de musiques actuelles installée en Auvergne-Rhône-Alpes ? :: L'aide est réservée aux équipes de la région.
+~ Avez-vous la licence d'entrepreneur de spectacles ? :: $LIC
+! Jouez-vous au-delà de votre département ? :: L'activité doit dépasser le département.
+~ Avez-vous des dates de concert que vous n'organisez pas vous-même ? :: Trouver des dates chez d'autres organisateurs ; le minimum est sur la fiche.
+~ Une résidence est-elle prévue ? :: Prévoir une résidence.
+~ Avez-vous au moins un autre financeur ? :: Trouver un autre financeur (collectivité ou société civile comme la Sacem ou l'Adami).
+
+@REG-002
+! Êtes-vous une équipe professionnelle d'au moins 2 ans ? :: Il faut 2 ans d'existence.
+~ Avez-vous la licence d'entrepreneur de spectacles ? :: $LIC
+! Jouez-vous au-delà de votre département ? :: L'activité doit dépasser le département.
+~ Avez-vous au moins 5 dates de représentation ? :: Trouver au moins 5 dates.
+
+@REG-003
+! Êtes-vous une équipe artistique confirmée, qui joue dans la région et au-delà ? :: L'aide est réservée aux équipes confirmées.
+~ Avez-vous des partenaires réguliers pour produire et diffuser ? :: Lister vos partenaires réguliers et obtenir leur soutien écrit.
+
+@REG-004
+! Votre lieu a-t-il un label (SMAC par exemple) ? :: L'aide est réservée aux lieux labellisés.
+
+@REG-005
+! Êtes-vous une structure privée de musiques actuelles d'au moins 12 mois ? :: Il faut 12 mois d'ancienneté.
+~ Avez-vous la licence d'entrepreneur de spectacles ? :: $LIC
+~ Êtes-vous affilié au CNM et à jour de la taxe sur les spectacles ? :: Vous affilier au CNM et régler la taxe.
+
+@REG-006
+! Accompagnez-vous un·e artiste émergent·e ? :: L'aide va à la structure qui accompagne.
+! Votre structure est-elle dans la région depuis au moins 12 mois ? :: Il faut 12 mois d'ancienneté en région.
+~ Êtes-vous affilié au CNM ? :: Vous affilier au CNM.
+
+@REG-007
+! Organisez-vous un festival qui revient régulièrement ? :: L'aide concerne une manifestation festive et récurrente.
+
+@REG-008
+! Le projet se passe-t-il en territoire rural ? :: L'aide est réservée aux territoires ruraux.
+~ Le projet commence-t-il après le dépôt ? :: Déposer avant le début du projet.
+€ [Fonctionnement] t=50:$D ; p=30000 ; n=Selon le cas, le plafond est de 15 000 ou 30 000 €.
+€ [Investissement] t=50:$D ; p=15000
+
+@REG-009
+! Êtes-vous producteur de disques ou radio associative ? :: L'aide leur est réservée.
+
+@REG-010
+! Êtes-vous un ensemble musical professionnel ? :: L'aide leur est réservée.
+~ Avez-vous rencontré le service musique de la Région ? :: Prendre rendez-vous avec le service musique avant le dépôt.
+€ [Budget annuel inférieur à 500 000 €] p=15000 ; n=C'est une aide annuelle.
+€ [Budget annuel supérieur à 500 000 €] p=40000 ; n=C'est une aide annuelle.
+
+@REG-011
+! Êtes-vous un lieu qui programme de la musique ? :: L'aide va aux lieux de diffusion musicale.
+
+@REG-012
+! Êtes-vous une structure ressource ou un réseau de la filière musicale ? :: L'aide leur est réservée.
+
+@REG-013
+! Êtes-vous un organisme de formation professionnalisante en musique ? :: L'aide leur est réservée.
+
+@REG-014
+! Êtes-vous un·e artiste ou un groupe de la région ? :: L'aide est réservée aux artistes de la région.
+~ La résidence commence-t-elle après le dépôt, et tient-elle sur un an ? :: Caler la résidence après le dépôt, dans l'année.
+€ t=60:$T ; p=5000
+
+@REG-015
+! Organisez-vous un festival de spectacle vivant ? :: L'aide va aux organisateurs de festivals.
+~ Les dépenses sont-elles encore à faire ? :: Ne rien dépenser avant le dépôt complet : ces dépenses ne sont pas aidées.
+€ [Festival de territoire] t=20:$T ; p=8000
+€ [Festival structurant] t=20:$T ; p=50000
+
+@REG-016
+! Êtes-vous un lieu qui accueille des équipes en résidence ? :: L'aide va aux lieux d'accueil.
+€ p=40000
+
+@REG-017
+! Êtes-vous un lieu de diffusion intermédiaire ? :: L'aide leur est réservée.
+! Dépensez-vous plus de 30 000 € hors taxes par an pour des équipes de la région ? :: Le minimum est de 30 000 € hors taxes par an.
+
+@REG-018, REG-053
+! Votre structure a-t-elle un label (SMAC, scène nationale…) ? :: L'aide est réservée aux structures labellisées.
+
+@REG-019
+! Êtes-vous une compagnie ou une équipe artistique ? :: L'aide leur est réservée.
+~ La création sera-t-elle terminée moins d'un an après le dépôt ? :: Caler la création dans l'année qui suit le dépôt.
+~ Une structure culturelle professionnelle de la région vous accompagne-t-elle ? :: Trouver une structure professionnelle de la région qui vous accompagne.
+€ p=20000
+
+@REG-020
+! Êtes-vous une jeune compagnie ou une jeune équipe ? :: L'aide concerne l'émergence.
+
+@REG-021
+! Êtes-vous une compagnie confirmée ? :: L'aide est réservée aux compagnies confirmées.
+! Jouez-vous environ 15 fois par an, dont 5 fois hors de la région ? :: La moyenne demandée est de 15 représentations, dont 5 hors région (d'autres seuils existent pour la danse, la marionnette et le théâtre équestre).
+€ [Développement (2 ans)] p=25000 ; n=C'est une aide par an.
+€ [Rayonnement (3 ans)] p=70000 ; n=C'est une aide par an.
+
+@REG-022
+! Votre structure programme-t-elle des musiques actuelles ? :: L'aide va aux structures de diffusion.
+€ p=10000
+
+@REG-023
+! Êtes-vous une équipe professionnelle du spectacle vivant ? :: L'aide leur est réservée.
+€ n=En 2026, l'aide moyenne était d'environ 5 300 € par projet.
+
+@REG-024
+! Êtes-vous une équipe artistique ? :: L'aide va aux équipes artistiques.
+~ Des lieux partenaires s'engagent-ils à vous produire ou à vous programmer ? :: Obtenir l'engagement écrit des lieux partenaires (au moins 1 500 € d'un lieu de résidence en musique et en danse).
+€ n=L'aide est d'environ 6 000 € en moyenne.
+
+@REG-025
+! Êtes-vous une équipe ou un collectif professionnel du spectacle vivant ? :: L'aide leur est réservée.
+! La création a-t-elle moins de 2 ans ? :: La création doit avoir moins de 2 ans.
+! Est-ce sa première fois dans l'événement visé ? :: Elle ne doit jamais y avoir été présentée.
+€ p=10000
+
+@REG-026
+! Le festival a-t-il lieu en région Centre-Val de Loire ? :: Le festival doit avoir lieu dans la région.
+! Vos dépenses artistiques atteignent-elles 20 000 € ? :: Le minimum est de 20 000 € en spectacle vivant.
+~ Adhérez-vous à Yep's, le dispositif des 15-25 ans ? :: Adhérer à Yep's.
+
+@REG-027
+! Êtes-vous une collectivité, ou portez-vous une saison culturelle de territoire ? :: L'aide leur est réservée.
+~ Avez-vous d'autres financeurs, publics ou privés ? :: Trouver un cofinancement public ou privé.
+€ p=32000
+
+@REG-028
+! Êtes-vous un Pays, un Parc naturel régional ou une intercommunalité ? :: L'aide leur est réservée.
+€ p=110000
+
+@REG-029
+! Êtes-vous un lieu intermédiaire géré par une association ? :: L'aide leur est réservée.
+~ Avez-vous suivi la formation de prévention des violences et du harcèlement sexistes et sexuels ? :: S'inscrire à une formation de prévention des violences et du harcèlement sexistes et sexuels (VHSS).
+€ t=30:$T ; p=60000 ; n=C'est la limite pour une année.
+
+@REG-030
+! Travaillez-vous dans la filière des musiques actuelles en région ? :: L'appel leur est réservé.
+€ p=20000 ; n=Selon l'appel, l'aide va de 15 000 à 20 000 €.
+
+@REG-031
+! Organisez-vous un festival dont le budget atteint 50 000 € TTC, hors bénévolat et dons ? :: Le budget minimum est de 50 000 € TTC.
+~ Prévoyez-vous des actions pour les jeunes ? :: Prévoir des actions vers les jeunes.
+
+@REG-032
+! Êtes-vous une équipe artistique professionnelle ? :: L'aide leur est réservée.
+€ p=20000 ; n=La moitié est versée en avance.
+
+@REG-033
+! Êtes-vous une équipe artistique reconnue ? :: L'aide est réservée aux équipes reconnues.
+€ p=25000 ; n=C'est une aide par an, pendant 4 ans.
+
+@REG-034
+! Êtes-vous une jeune équipe artistique ? :: L'aide concerne l'émergence.
+€ p=12000 ; n=C'est le total pour 2 ans, avec 70 % en avance.
+
+@REG-035
+! Êtes-vous une équipe artistique de la région ? :: L'aide leur est réservée.
+€ p=10000 ; n=70 % sont versés en avance.
+
+@REG-036
+! Êtes-vous un lieu de diffusion, ou portez-vous un projet artistique de territoire ? :: L'aide leur est réservée.
+
+@REG-037
+! Êtes-vous une équipe artistique de la région ? :: L'aide leur est réservée.
+~ Êtes-vous programmé au Festival Off d'Avignon ? :: Confirmer votre lieu au Off d'Avignon.
+€ p=35000 ; n=80 % sont versés en avance.
+
+@REG-038
+! Êtes-vous une association ou une collectivité ? :: L'aide leur est réservée.
+! Le projet se passe-t-il en territoire rural ou en quartier prioritaire ? :: L'aide est réservée à ces territoires.
+
+@REG-039
+! Votre structure a-t-elle un numéro SIRET ? :: Il faut un dossier par numéro SIRET.
+~ Avez-vous signé le Contrat d'engagement républicain ? :: Signer le Contrat d'engagement républicain.
+! Déposez-vous 1 ou 2 projets au plus ? :: La limite est de 2 projets.
+
+@REG-040
+! Êtes-vous un opérateur structurant (lieu, festival important, ensemble) ? :: L'aide leur est réservée.
+
+@REG-041
+! Êtes-vous un·e artiste ou une équipe qui habite la région ? :: L'aide est réservée aux artistes de la région.
+€ [En France métropolitaine] t=50:$D ; p=10000
+€ [Hors de France métropolitaine] t=50:$D ; p=15000
+
+@REG-042
+! Êtes-vous un lieu qui programme des spectacles sur un territoire ? :: L'appel est réservé aux lieux.
+! La programmation entre-t-elle dans le festival Jardins en scène ? :: L'appel concerne ce festival régional.
+€ p=10000
+
+@REG-043
+! Votre structure est-elle installée dans la région, avec un numéro SIRET ? :: Il faut un SIRET et une implantation régionale.
+€ t=50:$D ; p=15000
+
+@REG-044
+! Êtes-vous une compagnie ou un ensemble professionnel dont l'activité est la création ? :: L'aide leur est réservée.
+€ [Maquette] p=8000
+€ [Autre volet] n=Le montant dépend du volet et n'est pas indiqué dans notre fiche.
+
+@REG-045
+! Votre structure organise-t-elle un festival en Normandie ? :: Le festival doit avoir lieu en Normandie.
+
+@REG-046
+! Votre structure représente-t-elle un·e artiste ou un groupe en développement ? :: La candidature passe par une structure (association, label, tourneur, lieu…).
+! Au moins la moitié du groupe habite-t-elle en Normandie ? :: La moitié du groupe doit résider en Normandie.
+! Le groupe a-t-il 45 minutes de compositions originales ? :: Il faut 45 minutes de compositions originales.
+~ A-t-il 3 titres enregistrés depuis moins de 3 ans ? :: Enregistrer 3 titres récents.
+! Le groupe est-il libre de tout contrat avec une major ? :: Les groupes signés chez une major ne sont pas admis.
+
+@REG-047
+! Coproduisez-vous un spectacle avec d'autres structures culturelles ? :: L'aide concerne la production mutualisée.
+~ Chaque partenaire apporte-t-il au moins 4 000 € ? :: Obtenir au moins 4 000 € de chaque partenaire.
+~ Une résidence de 7 à 10 jours et une date sont-elles prévues ? :: Prévoir une résidence de 7 à 10 jours et au moins une date.
+
+@REG-048
+! Faites-vous partie d'un réseau professionnel ? :: L'aide est réservée aux structures et artistes de ces réseaux.
+! Le projet est-il international ? :: L'aide concerne les échanges internationaux.
+
+@REG-049
+! Votre structure organise-t-elle un festival dont le budget atteint 20 000 € ? :: Le budget minimum est de 20 000 €.
+~ Avez-vous des partenaires sur le territoire ? :: Réunir des soutiens locaux et les faire écrire.
+
+@REG-050
+! Êtes-vous une structure de la filière musiques actuelles ? :: L'aide leur est réservée.
+
+@REG-051
+! Êtes-vous un label indépendant de Nouvelle-Aquitaine, depuis plus d'un an ? :: L'aide leur est réservée.
+
+@REG-052
+! Êtes-vous un lieu culturel de proximité ? :: L'aide leur est réservée.
+~ Votre budget 2027 est-il équilibré ? :: Équilibrer le budget : les recettes doivent égaler les dépenses.
+~ Avez-vous fait l'autoévaluation en ligne ? :: Faire l'autoévaluation en ligne.
+
+@REG-054
+! Êtes-vous une équipe artistique professionnelle ou une structure de production ? :: L'aide leur est réservée.
+~ Avez-vous des partenaires de production ? :: Trouver des partenaires de production et obtenir leur engagement écrit.
+~ Pour le volet territoire : une autre collectivité vous aide-t-elle ? :: Demander une aide à une autre collectivité (volet territoire seulement).
+! Est-ce votre seule demande de ce type cette année ? :: Une seule aide par an est possible.
+€ [Création] p=30000 ; n=À titre indicatif, l'aide va de 6 000 à 30 000 €.
+€ [Reprise] p=10000 ; n=À titre indicatif, l'aide va de 4 000 à 10 000 €.
+
+@REG-055
+! Organisez-vous un festival ? :: L'aide va aux organisateurs de festivals.
+! Les dépenses artistiques de la dernière édition atteignaient-elles 25 000 € ? :: Le minimum est de 25 000 €.
+~ Une collectivité proche de chez vous finance-t-elle le festival ? :: Demander une aide à votre commune, intercommunalité ou département.
+
+@REG-056
+! Programmez-vous une saison ? :: L'aide va aux lieux et opérateurs qui programment une saison.
+
+@REG-057
+! Programmez-vous dans une commune d'Occitanie de moins de 15 000 habitants ? :: L'aide est réservée à ces communes.
+~ La représentation est-elle ouverte à tous les publics ? :: Ouvrir la représentation au public.
+€ p=4000 ; n=C'est la limite pour une année, pour 5 représentations au plus.
+
+@REG-058
+! Êtes-vous une équipe structurante ou une scène d'envergure régionale ? :: L'aide leur est réservée.
+
+@REG-059
+! Travaillez-vous dans les musiques actuelles ? :: L'appel leur est réservé.
+~ Êtes-vous affilié au CNM ? :: Vous affilier au CNM.
+
+@REG-061
+! Travaillez-vous dans la musique, avec un établissement dans la région ? :: L'aide est réservée aux professionnels installés en région.
+! Votre structure existe-t-elle depuis au moins 1 an ? :: Il faut 1 an d'existence.
+~ Avez-vous la licence d'entrepreneur de spectacles ? :: $LIC
+! Fonctionnez-vous sans aide au fonctionnement de la Région ? :: Les structures déjà aidées au fonctionnement sont exclues.
+€ p=10000
+
+@REG-062
+! Êtes-vous une équipe professionnelle installée dans la région ? :: L'aide leur est réservée.
+! Votre structure existe-t-elle depuis au moins 1 an ? :: Il faut 1 an d'existence.
+~ Avez-vous la licence d'entrepreneur de spectacles ? :: $LIC
+
+@REG-063
+! Organisez-vous un festival dans la région ? :: L'aide leur est réservée.
+! Votre structure existe-t-elle depuis au moins 1 an ? :: Il faut 1 an d'existence.
+~ Avez-vous la licence d'entrepreneur de spectacles ? :: $LIC
+€ t=40:$D ; p=500000
+
+@REG-064
+! Êtes-vous un lieu de production ou de diffusion ? :: L'aide leur est réservée.
+! Votre structure existe-t-elle depuis au moins 1 an ? :: Il faut 1 an d'existence.
+~ Avez-vous la licence d'entrepreneur de spectacles ? :: $LIC
+
+@REG-065
+! Êtes-vous un établissement d'enseignement artistique supérieur ou professionnel ? :: L'aide leur est réservée.
+
+@REG-066
+! Êtes-vous un conservatoire ou un établissement public d'enseignement artistique ? :: L'aide leur est réservée.
+€ t=60:Prix des instruments ; p=50000
+
+@REG-067
+! Êtes-vous une compagnie qui rayonne sur le territoire corse ? :: L'aide leur est réservée.
+
+@REG-068
+! Êtes-vous un·e artiste ou une compagnie de Corse ? :: L'aide leur est réservée.
+
+@REG-069
+! Organisez-vous un festival en Corse ? :: L'aide leur est réservée.
+
+@REG-070
+! Êtes-vous une commune ou une association ? :: L'aide leur est réservée.
+
+@REG-071
+! Êtes-vous une scène ou un lieu de spectacle en Corse ? :: L'aide leur est réservée.
+
+@REG-072
+! Êtes-vous un producteur ou un·e artiste de Corse ? :: L'aide leur est réservée.
+
+@REG-073
+! Êtes-vous un lieu de création artistique ? :: L'aide leur est réservée.
+
+@REG-074
+! Êtes-vous un·e artiste ou une structure musicale de La Réunion ? :: L'aide leur est réservée.
+
+@REG-075
+! Êtes-vous une entreprise culturelle ou un café culture ? :: L'aide leur est réservée.
+! Votre investissement atteint-il 10 000 € ? :: Le minimum est de 10 000 €.
+
+@REG-076
+! Travaillez-vous dans la musique à La Réunion ? :: L'aide leur est réservée.
+~ L'opération commence-t-elle après le dépôt ? :: Déposer avant de commencer.
+! Est-ce votre seule demande de ce type cette année ? :: Une aide de chaque type par an et par artiste.
+~ Pour une tournée : avez-vous au moins 3 dates confirmées ? :: Faire confirmer au moins 3 dates (tournée seulement).
+~ Pour un festival : dure-t-il 3 jours au moins, et a-t-il déjà eu lieu ? :: Vérifier la durée (3 jours au moins) ; une première édition n'est pas aidée (festival seulement).
+€ [Un clip] t=80:$T ; p=3000
+€ [Un EP] t=80:$T ; p=2000
+€ [Un album] t=80:$T ; p=6000
+€ [Du matériel] t=80:Prix du matériel ; p=6000
+€ [Jouer hors de La Réunion] t=80:Prix des billets ; p=10000
+€ [Un festival] t=50:$T ; n=Le pourcentage monte à 60 % dans les Hauts.
+
+@REG-077
+! Votre structure organise-t-elle un festival en Guyane depuis au moins 1 an ? :: Il faut au moins 1 an d'existence.
+~ Le festival dure-t-il au moins 3 jours, avec au moins 2 ateliers pour le public ? :: Prévoir 3 jours et 2 ateliers au moins.
+! Est-ce votre seul projet déposé ? :: Un seul projet par porteur.
+€ t=60:$T ; p=25000
+
+@REG-078
+! Les artistes habitent-ils en Guyane ? :: L'aide est réservée aux artistes qui résident en Guyane.
+~ Ont-ils au moins une représentation en Guyane ? :: Prévoir au moins une représentation en Guyane.
+€ t=50:Transport, hébergement et location ; p=10000 ; n=Les salaires ne sont pas pris en compte.
+
+@REG-079
+! Êtes-vous un·e artiste, une compagnie ou une association culturelle de Guadeloupe ? :: L'aide leur est réservée.
+€ [Une maquette] t=80:$T ; p=3000 ; n=L'aide va de 500 à 3 000 €.
+€ [Un clip] t=80:$T ; p=5000 ; n=L'aide va de 1 000 à 5 000 €.
+€ [Une captation] t=80:$T ; p=7000 ; n=L'aide va de 1 000 à 7 000 €.
+
+@REG-080
+! Êtes-vous une association, une compagnie, un festival ou un·e artiste indépendant·e ? :: L'aide leur est réservée.
+
+@REG-081
+! Êtes-vous un·e artiste qui habite en Guadeloupe, ou une association ? :: L'aide leur est réservée.
+~ Avez-vous écrit au Président du Conseil régional ? :: Écrire au Président du Conseil régional : objet, dates et besoins de transport.
+
+@REG-082
+! Êtes-vous une équipe artistique professionnelle d'Île-de-France ? :: L'aide leur est réservée.
+€ t=40:$D ; p=40000
+
+@REG-083
+! Êtes-vous une équipe artistique professionnelle ? :: L'aide leur est réservée.
+€ t=40:$D ; p=150000
+
+@REG-084
+! Êtes-vous une équipe artistique ou un lieu d'Île-de-France ? :: L'aide leur est réservée.
+€ t=50:$D ; p=40000
+
+@REG-085
+! Organisez-vous un festival en Île-de-France ? :: L'aide leur est réservée.
+€ t=30:$D ; p=50000
+
+@REG-086
+! Accompagnez-vous des artistes (lieu, producteur) ? :: L'aide va aux structures d'accompagnement.
+€ t=50:$D ; p=40000
+
+@REG-087
+! Êtes-vous un réseau professionnel d'Île-de-France ? :: L'aide leur est réservée.
+€ t=50:$T
+
+@REG-089
+! Travaillez-vous dans le spectacle vivant en Martinique ? :: L'aide leur est réservée.
+
+@REG-090
+! Êtes-vous une structure de développement d'artistes en musiques actuelles ? :: L'appel leur est réservé.
+
+@REG-091
+! Êtes-vous une structure professionnelle de musiques actuelles ? :: L'appel leur est réservé.
