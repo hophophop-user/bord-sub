@@ -35,7 +35,7 @@ const stHTML=st=>`<span class="st ${st.k}">${ICON[st.k]}${esc(st.w)}</span>`;
 const barHTML=st=>st.n!=null&&st.n>=0&&(st.k==='bientot'||st.k==='ouverte')?`<div class="bar ${st.k}"><i style="width:${Math.max(6,Math.min(100,100*(1-st.n/45)))}%"></i></div>`:'';
 const REGS=()=>new Set(DB.departements.map(d=>d.region));
 const orgName=a=>a.organisme==='Région'?'Région '+a.region:a.organisme==='DRAC'?(REGS().has(a.region)?'DRAC '+a.region:'DRAC (national)'):a.organisme;
-const FAMILLES=()=>{const n={};DB.aides.forEach(a=>{n[a.organisme]=(n[a.organisme]||0)+1;});const O=['Adami','Spedidam','Sacem','CNM'],fin=['DRAC','Région'],k=Object.keys(n);return [...O.filter(x=>n[x]),...k.filter(x=>!O.includes(x)&&!fin.includes(x)),...fin.filter(x=>n[x])];};
+const FAMILLES=()=>{const n={};DB.aides.forEach(a=>{n[a.organisme]=(n[a.organisme]||0)+1;});const O=['Adami','Spedidam','Sacem','SCPP','SPPF','CNM'],fin=['DRAC','Région'],k=Object.keys(n);return [...O.filter(x=>n[x]),...k.filter(x=>!O.includes(x)&&!fin.includes(x)),...fin.filter(x=>n[x])];};
 const depObj=c=>DB.departements.find(d=>d.code===c);
 function aidesDuDep(code){return DB.aides.filter(a=>!a.departements.length||a.departements.includes(code));}// sans département : aides nationales seulement
 // Classement relu aide par aide : à qui elle s'adresse, pour quel projet. « * » = appel ouvert à plusieurs profils ou projets.
@@ -47,7 +47,10 @@ SPE:1,2 cp st;3,10,11 f f;4 cp t;5 cp os;6 cp v;7,9 l x;8 l s;12 lc e;13 lf x;14
 SAC:1 oa x;2,33 oa d;3 clf os;4 cp s;5,6 o ov;7 op ov;8,9,21 p ov;10,22,23,24 p v;11,12,13 p x;14,15 f f;16 c st;17,19,20 clo eo;18,28 l x;25 cp st;26,27 lcf os;29,32 l l;30 l sl;31 o o;34,35 cp s;36 cp t;37 o x;38 lo oe;39 l le;40 ao o
 CNM:1,2,4 p d;3 p v;5 cp st;6 cp s;7 cplf st;8,11,12,15 l l;9 p t;10 f f;13 lf l;14 lfp lx;16,17 o o;18,19,20 p x;21,22,34,35,36 l x;23 ap t;24,25,26,27,28,29 apc t;30,31,32,33 pl x;37,38 clfp x;39 clfp st;40 * *
 DRA:56 o o;57 clp s;58 l ol;59,67 l e;60,62 l l;61 l lx;63,64,66 * *;65 clfp x
-REG:1,2,14,20,23,24,32,34,82 ac s;3,21 c x;44 c s;4,11,17,18,29,36,52,53,56,57,64,71 l l;5,22 lp tl;6,86 lp x;7,15,26,31,45,49,55,63,69,77,85 f f;8 lc et;9,51 p d;10,33,67 c x;12,13,65,66,87 l x;16,73 l ls;19 c s;62 ac sx;25,35,37,41,78 ac t;27 l l;28 l el;30,59 aclfp x;38 lc e;39 cfl stf;40,58 lfc xl;42 l lf;43 lcf x;46 pl dvtx;47 lc s;48 acl t;50,75 lp lx;54 acp s;60,76,88 * *;61 acp std;68 aco sot;70 l e;72 pa dv;74 alp sx;79 acl sdv;80 acfl tf;81 a t;83 c x;84 acl t;89 clp x;90 lp x;91 lp x`.split('\n').forEach(li=>{const [org,reste]=li.split(':');reste.split(';').forEach(g=>{const [ids,p,j]=g.split(' ');ids.split(',').forEach(n=>{CLASSEMENT[org+'-'+n.padStart(3,'0')]=[p==='*'?null:[...p].map(x=>LP[x]),j==='*'?null:[...j].map(x=>LJ[x])];});});});
+REG:1,2,14,20,23,24,32,34,82 ac s;3,21 c x;44 c s;4,11,17,18,29,36,52,53,56,57,64,71 l l;5,22 lp tl;6,86 lp x;7,15,26,31,45,49,55,63,69,77,85 f f;8 lc et;9,51 p d;10,33,67 c x;12,13,65,66,87 l x;16,73 l ls;19 c s;62 ac sx;25,35,37,41,78 ac t;27 l l;28 l el;30,59 aclfp x;38 lc e;39 cfl stf;40,58 lfc xl;42 l lf;43 lcf x;46 pl dvtx;47 lc s;48 acl t;50,75 lp lx;54 acp s;60,76,88 * *;61 acp std;68 aco sot;70 l e;72 pa dv;74 alp sx;79 acl sdv;80 acfl tf;81 a t;83 c x;84 acl t;89 clp x;90 lp x;91 lp x
+SCP:1 p d;2 p v;3 p dt;4 p d;5 pa x;6 p d
+SPP:1,2 p d;3 p v;4 p d;5 p d;6 p dt;7 p d
+EUR:1 clfp tse;2 aco tox;3 clf os;4 acplf x;5 clp x;6 * *`.split('\n').forEach(li=>{const [org,reste]=li.split(':');reste.split(';').forEach(g=>{const [ids,p,j]=g.split(' ');ids.split(',').forEach(n=>{CLASSEMENT[org+'-'+n.padStart(3,'0')]=[p==='*'?null:[...p].map(x=>LP[x]),j==='*'?null:[...j].map(x=>LJ[x])];});});});
 const RE_PROFIL={artiste:/artiste|groupe|musicien/i,compagnie:/compagnie|ensemble|équipes? artistique|producteur de spectacle/i,lieu:/lieu|salle|association|collectivité|établissement|école|organisme/i,festival:/festival/i,label:/label|producteur|éditeur|phonographique/i,compositeur:/composit|auteur/i};
 function classer(a){if(a._cl)return a._cl;let c=CLASSEMENT[a.id];
  if(!c&&/^ADSV/.test(a.programme))c=[['artiste','compagnie'],['spectacle']];

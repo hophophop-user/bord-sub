@@ -1019,3 +1019,126 @@
 
 @REG-091
 ! Êtes-vous une structure professionnelle de musiques actuelles ? :: L'appel leur est réservé.
+
+# Ajout v6 (29/12/2026) : SCPP, SPPF, Europe
+
+@SCP-001
+! Produisez-vous l'album ou l'EP (vous payez l'enregistrement et salariez les artistes) ? :: L'aide va au producteur qui emploie les artistes.
+! Y a-t-il au moins 4 titres inédits, ou 30 minutes de musique ? :: C'est la durée minimale demandée.
+~ Votre structure est-elle membre de la SCPP ? :: Demander l'adhésion à la SCPP avec une société ou une association.
+~ Avez-vous un contrat de distribution physique signé ? :: Signer un contrat de distribution physique.
+~ L'album sortira-t-il après la commission ? :: Prévoir la sortie après la commission.
+€ t=50:Frais d'enregistrement, plus 55 % de cette somme pour les frais annexes ; n=La fabrication des disques n'est pas comptée. Cette aide ne se cumule pas avec celles de la SPPF.
+
+@SCP-002
+! Le clip illustre-t-il un titre d'un album ou d'un EP distribué en physique ? :: C'est une condition de l'aide.
+~ Votre structure est-elle membre de la SCPP ? :: Demander l'adhésion à la SCPP avec une société ou une association.
+€ t=70:Budget de production du clip, hors taxes ; n=Cette aide ne se cumule pas avec celles de la SPPF.
+
+@SCP-003
+! Le concert présente-t-il un album sorti depuis 6 mois au plus, ou à paraître dans le mois ? :: L'aide concerne la sortie d'un album.
+~ Votre structure est-elle membre de la SCPP ? :: Demander l'adhésion à la SCPP avec une société ou une association.
+~ La salle est-elle partenaire de la SCPP ? :: Choisir une salle dans la liste des partenaires de la SCPP.
+€ t=80:Location de la salle ; p=9200 ; n=La somme exacte dépend de la salle.
+
+@SCP-004
+! Exploitez-vous l'album avec une licence exclusive pour toute la France ? :: L'aide est réservée aux licenciés exclusifs.
+! Votre structure est-elle soumise à l'impôt sur les sociétés ? :: C'est une condition de l'aide.
+! Avez-vous déjà sorti un premier album ou EP ? :: C'est une condition de l'aide.
+~ Votre structure est-elle membre de la SCPP ? :: Demander l'adhésion à la SCPP avec une société ou une association.
+€ [Classique, jazz ou musiques traditionnelles] t=50:Dépenses de promotion ; p=20000 ; min=5000
+€ [Autres musiques] t=50:Dépenses de promotion ; p=20000 ; min=15000
+
+@SCP-005
+! La formation est-elle destinée à un artiste avec qui vous avez un contrat ? :: L'aide finance la formation d'un artiste sous contrat.
+~ Votre structure est-elle membre de la SCPP ? :: Demander l'adhésion à la SCPP avec une société ou une association.
+~ L'organisme de formation est-il agréé par la SCPP ? :: Choisir un organisme agréé (la liste est dans la fiche).
+€ p=2000 ; n=La somme dépend de l'organisme : de 1 600 € à 2 000 €.
+
+@SCP-006
+! Votre entreprise a-t-elle moins de 10 salariés ? :: L'aide est réservée aux très petites entreprises.
+! Demandez-vous aussi l'aide à la création de phonogrammes de la SCPP ? :: Les deux aides sont liées.
+~ Votre structure est-elle membre de la SCPP ? :: Demander l'adhésion à la SCPP avec une société ou une association.
+
+@SPP-001
+! Produisez-vous l'album (vous payez l'enregistrement et salariez les artistes) ? :: L'aide va au producteur qui emploie les artistes.
+! Y a-t-il au moins 3 titres inédits ? :: C'est le minimum demandé.
+! Avez-vous déjà au moins 1 album distribué dans le commerce ? :: C'est une condition de la SPPF.
+~ Êtes-vous associé de la SPPF, ou avez-vous une licence ou un mandat d'un associé ? :: Demander à devenir associé de la SPPF.
+~ Avez-vous un contrat de distribution physique dans toute la France ? :: Signer un contrat de distribution physique nationale.
+~ La demande sera-t-elle faite avant la sortie ? :: Déposer la demande avant la sortie de l'album.
+€ t=40:$D ; n=Vous devez apporter au moins la moitié du financement. Cette aide ne se cumule pas avec celles de la SCPP.
+
+@SPP-002
+! Votre entreprise a-t-elle moins de 10 salariés ? :: L'aide est réservée aux très petites entreprises.
+! Demandez-vous aussi l'aide à l'enregistrement d'album de la SPPF ? :: Les deux aides sont liées.
+~ Êtes-vous associé de la SPPF, ou avez-vous une licence ou un mandat d'un associé ? :: Demander à devenir associé de la SPPF.
+€ [Avance de 500 à 750 €] f=250
+€ [Avance de 750 à 1 000 €] f=412 ; n=Le montant exact est de 412,55 €.
+€ [Avance de 1 000 € et plus] f=600
+
+@SPP-003
+! Le clip illustre-t-il un titre issu d'un album ? :: C'est une condition de l'aide.
+! Avez-vous déjà au moins 1 album distribué dans le commerce ? :: C'est une condition de la SPPF.
+~ Êtes-vous associé de la SPPF, ou avez-vous une licence ou un mandat d'un associé ? :: Demander à devenir associé de la SPPF.
+~ La commission aura-t-elle lieu au plus tard 15 jours après la première diffusion ? :: Choisir une commission plus proche, ou décaler la diffusion du clip.
+€ t=40:Budget total du clip ; p=25000 ; n=Cette aide ne se cumule pas avec celles de la SCPP.
+
+@SPP-004
+! Avez-vous déjà au moins 1 livre audio distribué ? :: C'est une condition de l'aide.
+~ Êtes-vous associé de la SPPF, ou avez-vous une licence ou un mandat d'un associé ? :: Demander à devenir associé de la SPPF.
+~ La demande sera-t-elle faite avant la sortie ? :: Déposer la demande avant la sortie du livre audio.
+€ t=40:$D ; n=Vous devez apporter au moins la moitié du financement.
+
+@SPP-005
+! Votre structure est-elle soumise à l'impôt sur les sociétés ? :: C'est une condition de l'aide.
+! L'album est-il sorti depuis 12 mois au plus ? :: L'aide concerne les albums sortis récemment.
+~ Êtes-vous associé de la SPPF, ou avez-vous une licence ou un mandat d'un associé ? :: Demander à devenir associé de la SPPF.
+€ [Jazz ou classique] t=40:Dépenses de promotion en France ; p=35000 ; min=10000
+€ [Autres musiques] t=40:Dépenses de promotion en France ; p=35000 ; min=15245
+
+@SPP-006
+! Le concert a-t-il lieu entre 2 mois avant et 6 mois après la sortie de l'album ? :: L'aide concerne la sortie d'un album.
+~ Êtes-vous associé de la SPPF, ou avez-vous une licence ou un mandat d'un associé ? :: Demander à devenir associé de la SPPF.
+~ La salle est-elle partenaire de la SPPF ? :: Choisir une salle dans la liste des partenaires de la SPPF.
+~ La demande sera-t-elle faite au moins 21 jours avant le concert ? :: Envoyer la demande au moins 21 jours avant.
+€ t=80:Location de la salle
+
+@SPP-007
+! Avez-vous des factures Yacast/Muzicenter ou IMD Fastrax ? :: L'aide rembourse une partie de ces factures.
+~ Êtes-vous associé de la SPPF, ou avez-vous une licence ou un mandat d'un associé ? :: Demander à devenir associé de la SPPF.
+€ t=40:Factures de l'année, hors taxes ; p=7500
+
+@EUR-001
+! Le projet est-il porté par une structure (association, société…) ? :: L'appel est réservé aux personnes morales.
+! La structure qui coordonne existe-t-elle depuis au moins 2 ans ? :: C'est une condition de l'appel.
+~ Avez-vous des partenaires dans au moins 2 autres pays ? :: Trouver des partenaires : il faut au moins 3 structures de 3 pays.
+€ [Petite échelle (3 structures de 3 pays)] t=80:$T ; p=200000
+€ [Moyenne échelle (5 structures de 5 pays)] t=70:$T ; p=1000000
+€ [Grande échelle] t=60:$T ; p=2000000
+
+@EUR-002
+! Avez-vous au moins 18 ans ? :: C'est une condition de la bourse.
+! Le séjour a-t-il lieu dans un autre pays d'Europe ? :: La bourse finance un séjour à l'étranger.
+! Le séjour sert-il à autre chose qu'à jouer une œuvre déjà existante ? :: La bourse ne finance pas la diffusion d'une œuvre existante.
+~ Avez-vous un partenaire sur place ? :: Trouver un partenaire dans le pays d'accueil.
+~ Le séjour dure-t-il au moins 7 jours ? :: Prévoir un séjour de 7 à 60 jours (21 au plus en groupe).
+€ [Voyage de moins de 5 000 km] u=400:Nombre de personnes qui voyagent ; u=85:Nombre de jours sur place (en additionnant toutes les personnes) ; n=Des suppléments existent : voyage vert, outre-mer, enfants, visa.
+€ [Voyage plus long] u=800:Nombre de personnes qui voyagent ; u=85:Nombre de jours sur place (en additionnant toutes les personnes) ; n=Des suppléments existent : voyage vert, outre-mer, enfants, visa.
+
+@EUR-003
+! Accueillez-vous des artistes en résidence ? :: Cet appel s'adresse à ceux qui accueillent.
+! Les artistes viennent-ils d'un autre pays ? :: L'aide concerne l'accueil d'artistes d'autres pays.
+~ La résidence dure-t-elle entre 21 et 90 jours ? :: Prévoir une résidence de 21 à 90 jours.
+€ u=50:Nombre de jours de résidence (en additionnant tous les artistes) ; n=C'est la part du lieu. Chaque artiste reçoit en plus 30 € par jour et une aide au voyage.
+
+@EUR-004
+! Votre activité est-elle dans la musique ? :: L'appel est réservé au secteur musical.
+! Le projet rend-il une activité musicale plus écologique ? :: C'est le but de l'appel.
+~ Le projet peut-il démarrer en juin 2027 et durer de 10 à 12 mois ? :: Adapter le calendrier du projet.
+€ p=60000 ; n=C'est un forfait de 30 000 €, 45 000 € ou 60 000 € selon le volet. Aucun cofinancement n'est demandé.
+
+@EUR-005
+! Le projet est-il porté par une structure (association, société…) ? :: L'appel est réservé aux personnes morales.
+! Le projet crée-t-il un outil utile à l'audiovisuel et à un autre secteur, comme la musique ? :: L'appel ne finance ni contenus ni événements.
+€ t=80:$T
