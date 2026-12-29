@@ -65,38 +65,60 @@ const sansAcc=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\
 const verifLe=()=>DB.aides.map(a=>a.date_derniere_verification||'').sort().pop().split('-').reverse().join('/');
 function sortAides(list){const rank=a=>{const st=statusOf(a);return st.k==='fermee'?3e6:(st.n!=null&&st.n>=0?st.n:(st.k==='perm'?1e6:2e6)+(classer(a)[1]?0:5e5));};return list.slice().sort((x,y)=>rank(x)-rank(y));}
 
-const MENU=[['resultats','Aides','aides'],['calendrier','Calendrier','cal'],['dossiers','Mes dossiers','dos'],['structure','Ma structure','str']];
+// Deux vues : le portail public (sans compte) et l'espace abonné (menu à gauche).
+// Tant que les comptes n'existent pas, l'espace ne s'ouvre qu'en aperçu, sur l'ordinateur où tourne l'appli. À remplacer par la vraie connexion.
+const APERCU=/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.local$/.test(location.hostname);
+const abonne=()=>APERCU&&!!S.espace;
+const RESERVE=/^(structure|dossiers|calendrier|nouveau-.*|dossier-.*)$/;// adresses de l'espace abonné
+let SUITE='',NAVK='';
+const MENU_PUB=[['accueil','Accueil','accueil'],['resultats','Trouver une aide','aides'],['offres','Offres','offres']];
+const MENU_ABO=[['structure','Ma structure','str'],['resultats','Ma recherche','aides'],['dossiers','Mes dossiers','dos']];
+const filet='<div class="filet"><i></i><i></i><i></i><i></i><i></i></div>';
+const liens=(M,active)=>M.map(([h,l,k])=>`<a href="#${h}" ${active===k?'class="on" aria-current="page"':''}>${l}</a>`).join('');
 function nav(active){
-  return `<div class="filet"><i></i><i></i><i></i><i></i><i></i></div><header class="topnav"><div class="wrap"><a class="brand" href="#accueil">${gimic(C.nuit,26)}Bòrd Sub</a>
-  <nav class="navlinks" aria-label="Navigation">${MENU.map(([h,l,k])=>`<a href="#${h}" ${active===k?'class="on" aria-current="page"':''}>${l}</a>`).join('')}</nav></div></header>`;
+  NAVK=active;
+  if(abonne())return `<header class="mobtop"><a class="brand" href="#resultats">${gimic(C.creme,22)}Bòrd Sub</a><button class="quitter" data-quitter>Quitter l'espace</button></header>`;
+  return `${filet}<header class="topnav"><div class="wrap"><a class="brand" href="#accueil">${gimic(C.nuit,26)}Bòrd Sub</a>
+  <nav class="navlinks" aria-label="Navigation">${liens(MENU_PUB,active)}</nav><a class="btn btn-secondary bespace" href="#compte" ${active==='compte'?'aria-current="page"':''}>Espace abonné</a></div></header>`;
 }
+// Menu vertical de l'espace abonné
+function cote(){
+  const [a,b]=SECTIONS_STR.reduce((t,x)=>{const [m,n]=countSec(x);return [t[0]+m,t[1]+n];},[0,0]),n={str:b?Math.round(100*a/b)+' %':'',aides:S.suivies.length?'★ '+S.suivies.length:'',dos:S.dossiers.length||''};
+  const dit={str:'remplie à ',aides:'aides suivies : ',dos:'dossiers : '};
+  return `<aside class="side"><a class="brand" href="#resultats">${gimic(C.creme,26)}Bòrd Sub</a><nav aria-label="Espace abonné">${MENU_ABO.map(([h,l,k])=>`<a href="#${h}" ${NAVK===k?'class="on" aria-current="page"':''}>${NAVK===k?gimic(C.creme,16):'<span class="sp"></span>'}${l}${n[k]!==''?`<small><span class="lect">${dit[k]}</span>${n[k]}</small>`:''}</a>`).join('')}</nav>
+  <div class="foot"><p>Aperçu : tout reste sur cet ordinateur.</p><a href="#accueil">Voir le portail public</a><button class="quitter" data-quitter>Quitter l'espace</button></div></aside>`;
+}
+const cadre=html=>abonne()?`${filet}<div class="app">${cote()}<div class="zone">${html}</div></div>`:html;
+const sousMenu=k=>abonne()?`<nav class="tabs" aria-label="Ma recherche"><a href="#resultats" ${k==='toutes'?'class="on" aria-current="page"':''}>Toutes les aides</a><a href="#calendrier" ${k==='suivies'?'class="on" aria-current="page"':''}>Aides suivies et dates${S.suivies.length?` · ${S.suivies.length}`:''}</a></nav>`:'';
+document.addEventListener('click',e=>{if(e.target.closest('[data-quitter]')){S.espace=false;save();SUITE='';if(location.hash==='#accueil')render();else location.hash='accueil';}});
 function tabbar(active){
-  const items=MENU.map(([h,l,k])=>[h,l.replace(/^(Mes d|Ma s)/,m=>m.slice(-1).toUpperCase()),k]);
+  const items=abonne()?MENU_ABO.map(([h,l,k])=>[h,l.replace(/^(Ma|Mes) (.)/,(m,x,c)=>c.toUpperCase()),k]):[['accueil','Accueil','accueil'],['resultats','Aides','aides'],['offres','Offres','offres'],['compte','Espace abonné','compte']];
   document.getElementById('tabbar').innerHTML=items.map(([h,l,k])=>`<a href="#${h}" ${k===active?'class="on" aria-current="page"':''}>${k===active?gimic(C.creme,18):'<span class="ring"></span>'}${l}</a>`).join('');
   document.body.classList.add('has-tabbar');
 }
-function footer(){return `<footer><div class="filet"><i></i><i></i><i></i><i></i><i></i></div><div class="wrap"><span class="brand">${gimic(C.creme,20)}Bòrd Sub</span><span>Un service HopHopHop · se relie à Bòrd Pro · sources officielles relues chaque mois</span></div></footer>`;}
+function footer(){return abonne()&&NAVK!=='accueil'?'':`<footer><div class="filet"><i></i><i></i><i></i><i></i><i></i></div><div class="wrap"><span class="brand">${gimic(C.creme,20)}Bòrd Sub</span><span>Un service HopHopHop · se relie à Bòrd Pro · sources officielles relues chaque mois</span></div></footer>`;}
 
 /* ---------- Accueil ---------- */
 function vAccueil(){
-  const dep=S.dep||'34', list=sortAides(aidesDuDep(dep)).filter(a=>{const st=statusOf(a);return st.k==='bientot'||st.k==='ouverte';}).slice(0,4), d=depObj(dep);
+  NAVK='accueil';const dep=S.dep, list=sortAides(aidesDuDep(dep)).filter(a=>{const st=statusOf(a);return st.k==='bientot'||st.k==='ouverte';}).slice(0,4), d=dep?depObj(dep):null;
   return `<div class="hero"><div class="filet"><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="wrap topin"><a class="brand" href="#accueil">${gimic(C.creme,28)}Bòrd Sub</a><nav class="navlinks"><a href="#comment">Comment ça marche</a><a href="#financeurs">Les financeurs</a><a href="#offres">Offres</a></nav><a class="btn btn-ghost-dark" href="#dossiers" style="min-height:44px;padding:8px 16px">Mes dossiers</a></div>
+  <div class="wrap topin"><a class="brand" href="#accueil">${gimic(C.creme,28)}Bòrd Sub</a><nav class="navlinks" aria-label="Navigation">${liens(MENU_PUB,'accueil')}</nav><a class="btn btn-ghost-dark bespace" href="#${abonne()?'resultats':'compte'}">${abonne()?'Revenir à mon espace':'Espace abonné'}</a></div>
   <div class="wrap hero-grid"><div><div class="pills"><span class="pill">GRATUIT</span><span class="pill">SANS COMPTE</span><span class="pill">RELU CHAQUE MOIS</span></div>
-  <h1>Quelles aides pour votre musique&nbsp;?</h1><p class="lead">Trois questions, et vous voyez toutes les aides auxquelles vous pouvez prétendre : Adami, Spedidam, Sacem, CNM, votre DRAC et votre Région.</p></div>
+  <h1>Quelles aides pour votre musique&nbsp;?</h1><p class="lead">Trois questions, et vous voyez toutes les aides auxquelles vous pouvez prétendre : Adami, Spedidam, Sacem, CNM, votre DRAC et votre Région.</p>
+  <form class="herosearch" id="hsearch" role="search"><label for="hq">Vous savez déjà ce que vous cherchez ?</label><div><input id="hq" type="search" placeholder="festival, disque, résidence…"><button class="btn btn-ghost-dark" type="submit">Chercher</button></div></form></div>
   ${qStep1()}</div><div class="filigrane">${gimic(C.creme,430).replace('class="gimic"','class="gimic" style="width:100%;height:auto"')}</div></div>
   <section class="band" id="comment"><div class="wrap"><div class="eyebrow">Comment ça marche</div>
-  <div class="how"><article><span class="n">01</span><h3>Vous répondez à 3 questions</h3><p class="muted">Votre département, ce que vous faites, votre projet. Rien d'autre.</p></article><article><span class="n">02</span><h3>Vous voyez vos aides</h3><p class="muted">Triées par date limite, avec le montant, les pièces et le lien officiel.</p></article><article><span class="n">03</span><h3>Vous gardez les dates</h3><p class="muted">Suivez une aide, puis ajoutez ses dates à votre agenda, avec un rappel 7 jours avant.</p></article></div></div></section>
-  <section class="band creme"><div class="wrap"><div class="sechead"><div><div class="eyebrow">${esc(d?d.nom+' ('+d.code+')':'')} · ${esc(d?d.region:'')}</div><h2>Ça ferme bientôt</h2></div><a class="linkarrow" href="#calendrier">Voir tout le calendrier →</a></div>
+  <div class="how"><article><span class="n">01</span><h3>Vous répondez à 3 questions</h3><p class="muted">Votre département, ce que vous faites, votre projet. Rien d'autre.</p></article><article><span class="n">02</span><h3>Vous voyez vos aides</h3><p class="muted">Triées par date limite, avec le montant, les pièces et le lien officiel.</p></article><article><span class="n">03</span><h3>Vous montez vos dossiers</h3><p class="muted">Pour aller plus loin, l'espace abonné : votre structure, vos aides suivies et vos dossiers, étape par étape.</p></article></div></div></section>
+  <section class="band creme"><div class="wrap"><div class="sechead"><div><div class="eyebrow">${d?esc(d.nom+' ('+d.code+') · '+d.region):'Aides nationales'}</div><h2>Ça ferme bientôt</h2></div><a class="linkarrow" href="#resultats">Voir toutes les aides →</a></div>
   <div class="dl">${list.map(dlRow).join('')}</div></div></section>
   <section class="band" id="financeurs"><div class="wrap"><div class="eyebrow">Les financeurs suivis</div>
   <div class="stats"><div><b>${DB.aides.length}</b><span class="muted">aides recensées</span></div><div><b>${DB.departements.length}</b><span class="muted">départements</span></div><div><b>6</b><span class="muted">familles de financeurs</span></div></div>
   <div class="orgs"><span>Adami</span><span>Spedidam</span><span>Sacem</span><span>CNM</span><span>DRAC</span><span>Conseils régionaux</span></div></div></section>
   <section class="band creme" id="offres"><div class="wrap"><div class="eyebrow">Trois façons d'utiliser Bòrd Sub</div><h2 style="font-size:clamp(32px,4vw,44px);margin-top:8px">Gratuit pour chercher. Aidé pour déposer.</h2>
   <div class="offers">
-   <div class="offer" style="background:var(--blanc)"><h3>Découverte</h3><span class="price">0 €</span><p class="muted" style="margin:0">Pour tout le monde.</p><ul><li>${gimic(C.nuit,14)}Toutes les aides de votre territoire</li><li>${gimic(C.nuit,14)}Fiches claires et liens officiels</li><li>${gimic(C.nuit,14)}Calendrier et rappels dans votre agenda</li></ul><a class="btn btn-secondary" href="#q1">Trouver mes aides</a></div>
-   <div class="offer" style="background:var(--blanc)"><h3>Assistant <span class="tag soon">BIENTÔT</span></h3><span class="price">Prix à définir</span><p class="muted" style="margin:0">Pour monter vos dossiers vous-même, guidé.</p><ul><li>${gimic(C.nuit,14)}Textes rédigés avec vous, section par section</li><li>${gimic(C.nuit,14)}Budget équilibré au centime</li><li>${gimic(C.nuit,14)}Vérification des pièces avant dépôt</li></ul><a class="btn btn-secondary" href="#compte">Être prévenu·e</a></div>
-   <div class="offer dark"><h3>Accompagnement <span class="tag">AU MOIS</span></h3><span class="price">Prix à définir</span><p class="muted" style="margin:0">Sans engagement, avec l'équipe HopHopHop.</p><ul><li>${gimic(C.creme,14)}Un point mensuel sur vos prochaines aides</li><li>${gimic(C.creme,14)}Relecture de vos dossiers avant dépôt</li><li>${gimic(C.creme,14)}L'assistant inclus</li></ul><a class="btn btn-ghost-dark" href="#compte">Être accompagné·e</a></div>
+   <div class="offer" style="background:var(--blanc)"><h3>Découverte</h3><span class="price">0 €</span><p class="muted" style="margin:0">Pour tout le monde.</p><ul><li>${gimic(C.nuit,14)}Toutes les aides de votre territoire</li><li>${gimic(C.nuit,14)}Fiches claires et liens officiels</li></ul><a class="btn btn-secondary" href="#q1">Trouver mes aides</a></div>
+   <div class="offer" style="background:var(--blanc)"><h3>Assistant <span class="tag soon">BIENTÔT</span></h3><span class="price">Prix à définir</span><p class="muted" style="margin:0">Pour monter vos dossiers vous-même, guidé.</p><ul><li>${gimic(C.nuit,14)}Vos aides suivies et leurs dates dans votre agenda</li><li>${gimic(C.nuit,14)}Textes rédigés avec vous, section par section</li><li>${gimic(C.nuit,14)}Budget équilibré au centime</li><li>${gimic(C.nuit,14)}Vérification des pièces avant dépôt</li></ul><a class="btn btn-secondary" href="#compte">Voir l'espace abonné</a></div>
+   <div class="offer dark"><h3>Accompagnement <span class="tag">AU MOIS</span></h3><span class="price">Prix à définir</span><p class="muted" style="margin:0">Sans engagement, avec l'équipe HopHopHop.</p><ul><li>${gimic(C.creme,14)}Un point mensuel sur vos prochaines aides</li><li>${gimic(C.creme,14)}Relecture de vos dossiers avant dépôt</li><li>${gimic(C.creme,14)}L'assistant inclus</li></ul><a class="btn btn-ghost-dark" href="#compte">Voir l'espace abonné</a></div>
   </div></div></section>${footer()}`;
 }
 function dlRow(a){const st=statusOf(a),d=parse(a.prochaine_date_limite);return `<a class="dlrow" href="#aide-${a.id}"><div class="date"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${MOIS[d.getMonth()]}</small></div><div style="min-width:0"><div class="org">${esc(orgName(a))}</div><div class="t">${esc(a.programme)}</div></div><div class="m mono muted" style="font-size:13px">${esc(shortMontant(a))}</div><div class="cd">${stHTML(st)}${barHTML(st)}</div></a>`;}
@@ -113,6 +135,7 @@ function qStep1(){
   <span class="muted" style="font-size:14px">Ensuite : qui vous êtes, puis votre projet.</span></form>`;
 }
 function bindQ1(){
+  const hs=document.getElementById('hsearch');if(hs)hs.addEventListener('submit',e=>{e.preventDefault();F.q=hs.querySelector('#hq').value.trim();location.hash='resultats';});
   const f=document.getElementById('q1form');if(!f)return;const inp=f.querySelector('#depInput'),sg=f.querySelector('#sugg');
   const pick=c=>{S.dep=c;save();const d=depObj(c);inp.value=c+' · '+d.nom;sg.hidden=true;f.querySelector('#q1err').hidden=true;f.querySelectorAll('[data-dep]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dep===c));};
   inp.addEventListener('input',()=>{const q=inp.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');if(!q){sg.hidden=true;return;}
@@ -131,14 +154,16 @@ function bindQ1(){
 
 /* ---------- Questionnaire 2 et 3 ---------- */
 function vQuiz(step){
-  const d=depObj(S.dep||'34');
+  const d=S.dep?depObj(S.dep):null;NAVK='aides';
   const multi=step===3, opts=step===2?PROFILS:PROJETS, sel=step===2?(S.profil?[S.profil]:[]):S.projets;
-  return `<div class="filet"><i></i><i></i><i></i><i></i><i></i></div><header class="topnav"><div class="wrap"><a class="brand" href="#accueil">${gimic(C.nuit,26)}Bòrd Sub</a><a href="#accueil" class="muted" style="margin-left:auto;font-weight:500">${esc(d.nom)} (${d.code}) · modifier</a></div></header>
+  return `${abonne()?nav('aides'):`${filet}<header class="topnav"><div class="wrap"><a class="brand" href="#accueil">${gimic(C.nuit,26)}Bòrd Sub</a><a href="#q1" class="muted" style="margin-left:auto;font-weight:500">${d?`${esc(d.nom)} (${d.code}) · modifier`:'Choisir mon département'}</a></div></header>`}
   <div class="wrap"><div class="quiz"><div class="qhead"><span class="eyebrow">Étape ${step} sur 3</span><span class="demo">${step===2?'ENCORE 1 QUESTION APRÈS':'DERNIÈRE QUESTION'}</span></div><div class="progress"><i class="on"></i><i class="on"></i><i class="${step===3?'on':''}"></i></div>
   <h1>${step===2?'Vous êtes…':'Votre projet'}</h1><p class="muted" style="margin:0;font-size:18px">${step===2?'Choisissez ce qui vous décrit le mieux. Vous pourrez changer plus tard.':'Plusieurs choix possibles. Sans choix, vous voyez toutes vos aides.'}</p>
   <div class="choices" role="group" aria-label="${step===2?'Profil':'Projet'}">${opts.map(o=>{const on=sel.includes(o[0]);return `<button type="button" class="choice" data-v="${o[0]}" aria-pressed="${on}"><span class="ch-top">${gimic(on?C.creme:C.nuit,22)}<span class="ck"></span></span><b>${esc(o[1])}</b><span class="d">${esc(o[2])}</span></button>`;}).join('')}</div>
-  <div class="quiznav"><a class="linkbtn" href="#${RETOUR?'resultats':step===2?'accueil':'q2'}" style="text-decoration:none">← Retour</a><a class="btn btn-primary" href="#${step===2&&!RETOUR?'q3':'resultats'}">${RETOUR?'Revenir à mes aides':step===2?'Continuer →':'Voir mes aides →'}</a></div></div></div>`;
+  <div class="quiznav"><a class="linkbtn" href="#${RETOUR?'resultats':step===2?'q1':'q2'}" style="text-decoration:none">← Retour</a><a class="btn btn-primary" href="#${step===2&&!RETOUR?'q3':'resultats'}">${RETOUR?'Revenir à mes aides':step===2?'Continuer →':'Voir mes aides →'}</a></div></div></div>`;
 }
+// Dans l'espace abonné, changer de département ne ramène pas à l'accueil public
+function vDep(){return nav('aides')+`<div class="wrap"><div class="quiz qseul">${qStep1()}</div></div>`;}
 function bindQuiz(step){
   document.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;
     if(step===2){S.profil=S.profil===v?null:v;}else{S.projets=S.projets.includes(v)?S.projets.filter(x=>x!==v):[...S.projets,v];}
@@ -161,7 +186,7 @@ function vResultats(){
   const prof=PROFILS.find(p=>p[0]===S.profil),proj=S.projets.map(p=>PROJETS.find(x=>x[0]===p)).filter(Boolean);
   const nFerm=F.statut.has('fermee')||!F.statut.size?0:bSt.filter(a=>kSt(a)==='fermee').length,nAutres=S.profil?bPf.length-list.length:0;
   const case_=(attr,v,on,l,n,type='checkbox')=>`<label class="${n||on?'':'vide'}"><input type="${type}" ${type==='radio'?'name="profil"':''} ${attr}="${esc(v)}" ${on?'checked':''}>${esc(l)}<span class="c">${n}</span></label>`;
-  return nav('aides')+`<div class="summary"><div class="wrap"><div class="ans"><span class="demo" style="font-weight:600">VOS RÉPONSES</span><a class="chip" data-edit href="#q1">${d?`${esc(d.nom)} (${d.code})`:'Choisir mon département'} ✎</a><a class="chip" data-edit href="#q2">${esc(prof?prof[1]:'Tous les profils')} ✎</a><a class="chip" data-edit href="#q3">${esc(proj.length?proj.map(p=>p[1]).join(', '):'Tous les projets')} ✎</a></div>
+  return nav('aides')+`<div class="summary"><div class="wrap">${sousMenu('toutes')}<div class="ans"><span class="demo" style="font-weight:600">VOS RÉPONSES</span><a class="chip" data-edit href="#q1">${d?`${esc(d.nom)} (${d.code})`:'Choisir mon département'} ✎</a><a class="chip" data-edit href="#q2">${esc(prof?prof[1]:'Tous les profils')} ✎</a><a class="chip" data-edit href="#q3">${esc(proj.length?proj.map(p=>p[1]).join(', '):'Tous les projets')} ✎</a></div>
   <h1 role="status">${list.length} aide${list.length>1?'s':''} ${proj.length===1?'pour '+esc(proj[0][1].charAt(0).toLowerCase()+proj[0][1].slice(1)):'pour vous'}</h1><p class="muted" style="margin:0">${d?`Aides nationales, de la DRAC et de la Région ${esc(d.region)}.`:'Aides nationales seulement. Choisissez votre département pour voir aussi celles de votre région.'} Base vérifiée le ${verifLe()}.</p></div></div>
   <div class="wrap results"><aside class="facets ${FOPEN?'open':''}" id="facets" aria-label="Filtres">
    <div class="facet" role="radiogroup" aria-label="Vous êtes"><h3>Vous êtes</h3>${case_('data-prof','',!S.profil,'Tous les profils',bPf.length,'radio')}${PROFILS.map(p=>case_('data-prof',p[0],S.profil===p[0],p[1],bPf.filter(a=>okProfil(a,p[0])).length,'radio')).join('')}</div>
@@ -176,7 +201,7 @@ function vResultats(){
   ${list.length<=F.shown&&(nFerm||nAutres)?`<div class="aussi"><b>Non affichées</b>${nFerm?`<button class="lien" id="voirferm">${nFerm} aide${nFerm>1?'s':''} fermée${nFerm>1?'s':''} pour l'instant : les afficher</button>`:''}${nAutres?`<button class="lien" id="voirprof">${nAutres} aide${nAutres>1?'s':''} pour d'autres profils : les afficher</button>`:''}</div>`:''}</div></div>${footer()}`;
 }
 function cardHTML(a,hl){const st=statusOf(a),on=S.suivies.includes(a.id);
-  return `<a class="card ${hl?'hl':''}" href="#aide-${a.id}"><div class="head"><span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="org">${esc(orgName(a))}</span>${hl?'<span class="flag">À NE PAS MANQUER</span>':''}</span><button class="follow" data-follow="${a.id}" aria-pressed="${on}">${on?'★ Suivie':'☆ Suivre'}</button></div>
+  return `<a class="card ${hl?'hl':''}" href="#aide-${a.id}"><div class="head"><span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="org">${esc(orgName(a))}</span>${hl?'<span class="flag">À NE PAS MANQUER</span>':''}</span>${abonne()?`<button class="follow" data-follow="${a.id}" aria-pressed="${on}">${on?'★ Suivie':'☆ Suivre'}</button>`:''}</div>
   <h3>${esc(a.programme)}</h3>${a.description?`<p>${esc(a.description.length>150?a.description.slice(0,148)+'…':a.description)}</p>`:''}
   <div class="foot"><div class="kv"><small>MONTANT</small><b>${esc(shortMontant(a)||'Selon le projet')}</b></div><div class="kv"><small>DATE LIMITE</small><b class="mono">${a.prochaine_date_limite?fmtDate(a.prochaine_date_limite):'—'}</b></div><div class="cd">${stHTML(st)}${barHTML(st)}</div></div></a>`;}
 function bindResultats(){
@@ -205,12 +230,14 @@ function vFiche(id){
   <div class="fiche-h"><span class="eyebrow">${esc(orgName(a))} · ${esc(a.type_projet)}</span><h1>${esc(a.programme)}</h1>
   <div class="keys"><div><span class="demo">MONTANT</span><b>${esc((a.montant_resume||'Selon le projet').replace(/^Indicatif\s*:\s*/i,''))}</b></div><div><span class="demo">${a.prochaine_date_limite&&days(a.prochaine_date_limite)<0?'DERNIÈRE DATE CONNUE':'DATE LIMITE'}</span><b class="mono">${a.prochaine_date_limite?fmtDate(a.prochaine_date_limite):'Pas de date fixe'}</b>${stHTML(st)}</div><div><span class="demo">DÉPÔT</span><b style="font-family:var(--f-text);font-size:17px">${esc((a.mode_depot||'Voir la fiche officielle').replace(/\s*\(.*$/,''))}</b></div></div></div>
   <div class="fiche-cols"><article>${sec('Pour qui ?',a.beneficiaires)}${sec('Ce qui est financé',a.description)}${sec('Calendrier',a.calendrier)}${sec('Conditions',a.conditions_cles)}
-  ${pieces.length?`<section><h2>Pièces à fournir</h2><ul class="pieces">${pieces.map((p,i)=>`<li><label><input type="checkbox" data-coche="${esc(a.id+'|'+p)}" ${(S.coches||{})[a.id+'|'+p]?'checked':''}>${esc(p.charAt(0).toUpperCase()+p.slice(1))}</label></li>`).join('')}</ul><p class="muted" style="font-size:14px;margin-top:10px">Liste à confirmer sur la fiche officielle. Cochez ce que vous avez déjà : c'est gardé en mémoire.</p></section>`:''}</article>
+  ${pieces.length?`<section><h2>Pièces à fournir</h2><ul class="pieces">${pieces.map(p=>!abonne()?`<li class="puce">${esc(p.charAt(0).toUpperCase()+p.slice(1))}</li>`:`<li><label><input type="checkbox" data-coche="${esc(a.id+'|'+p)}" ${(S.coches||{})[a.id+'|'+p]?'checked':''}>${esc(p.charAt(0).toUpperCase()+p.slice(1))}</label></li>`).join('')}</ul><p class="muted" style="font-size:14px;margin-top:10px">Liste à confirmer sur la fiche officielle.${abonne()?' Cochez ce que vous avez déjà : c\'est gardé en mémoire.':''}</p></section>`:''}</article>
   <aside class="aside"><b>${dlLab(a)}</b>${stHTML(st)}${barHTML(st)}
-  <a class="btn btn-primary" href="#nouveau-${a.id}">${S.dossiers.some(d=>d.aide===a.id&&!['déposé','accepté','refusé'].includes(d.statut))?'Reprendre mon dossier →':'Monter mon dossier →'}</a>
+  ${abonne()?`<a class="btn btn-primary" href="#nouveau-${a.id}">${S.dossiers.some(d=>d.aide===a.id&&!['déposé','accepté','refusé'].includes(d.statut))?'Reprendre mon dossier →':'Monter mon dossier →'}</a>
   <span class="muted" style="font-size:14px">Textes, budget et pièces, étape par étape.</span>
   <button class="btn btn-secondary" data-follow="${a.id}" aria-pressed="${on}">${on?'★ Dans mon calendrier':'☆ Suivre dans mon calendrier'}</button>
-  ${a.url_officielle?`<a class="btn btn-secondary" href="${esc(a.url_officielle)}" target="_blank" rel="noopener">Site officiel ↗</a>`:''}
+  ${a.url_officielle?`<a class="btn btn-secondary" href="${esc(a.url_officielle)}" target="_blank" rel="noopener">Site officiel ↗</a>`:''}`
+  :`${a.url_officielle?`<a class="btn btn-primary" href="${esc(a.url_officielle)}" target="_blank" rel="noopener">Voir le site officiel ↗</a>`:''}
+  <div class="soonbox"><b>Aller plus loin</b><span>Suivez cette aide et montez votre dossier : textes, budget et pièces, étape par étape.</span><a class="btn btn-secondary" href="#nouveau-${a.id}">Monter ce dossier →</a></div>`}
   <hr><div><b style="font-size:15px">Besoin d'un coup de main ?</b><br><a href="#offres" style="color:var(--prune);font-weight:600;font-size:14px;text-decoration:none">Accompagnement HopHopHop au mois →</a></div>
   <hr><span class="muted" style="font-size:13px">Vérifiée le ${esc((a.date_derniere_verification||'').split('-').reverse().join('/'))} sur la page officielle.</span></aside></div></div>${footer()}`;
 }
@@ -223,7 +250,7 @@ function vCalendrier(){
   for(const a of dated){const d=parse(a.prochaine_date_limite),m=MOISL[d.getMonth()]+' '+d.getFullYear();if(m!==cur){html+=`<div class="month">${m.toUpperCase()}</div>`;cur=m;}const st=statusOf(a);
     html+=`<a class="calrow ${st.k==='bientot'?'urgent':''}" href="#aide-${a.id}"><div class="date"><b>${String(d.getDate()).padStart(2,'0')}</b><small>${MOIS[d.getMonth()]}</small></div><div style="min-width:0"><div class="org">${esc(orgName(a))}</div><div class="t">${esc(a.programme)}</div></div><div class="cd">${stHTML(st)}${barHTML(st)}</div></a>`;}
   if(other.length){html+=`<div class="month">SANS DATE FIXE</div>`+other.map(a=>{const st=statusOf(a);return `<a class="calrow" href="#aide-${a.id}"><div class="date"><b>—</b></div><div style="min-width:0"><div class="org">${esc(orgName(a))}</div><div class="t">${esc(a.programme)}</div></div><div class="cd">${stHTML(st)}</div></a>`;}).join('');}
-  return `${nav('cal')}<div class="page"><main class="main wrap">
+  return `${nav('aides')}<div class="page"><main class="main wrap">${sousMenu('suivies')}
   <div class="sechead" style="margin:0"><div><span class="demo">${list.length} AIDE${list.length>1?'S':''} SUIVIE${list.length>1?'S':''}</span><h1>Mes dates limites</h1></div>${dated.length?'<button class="btn btn-primary" id="ics">Ajouter à mon agenda</button>':''}</div>
   ${dated.length?'<p class="muted" style="margin:0">Le fichier s\'ouvre dans Calendrier (Apple), Google Agenda ou Outlook, avec un rappel 7 jours avant chaque date.</p>':''}
   ${html||'<div class="empty"><p style="margin:0 0 16px">Suivez une aide avec ☆ Suivre : sa date limite apparaîtra ici.</p><a class="btn btn-primary" href="#resultats">Trouver des aides →</a></div>'}</main></div>`;
@@ -241,14 +268,13 @@ function icsDates(){const t=x=>String(x||'').replace(/\\/g,'\\\\').replace(/([,;
 
 /* ---------- Compte ---------- */
 function vCompte(){
-  const d=depObj(S.dep||'34');
-  return nav('')+`<div class="wrap acct"><div><h1>Gardez vos aides et vos dates.</h1><ul><li>${gimic(C.nuit,18)}Suivez les aides qui vous intéressent, au même endroit.</li><li>${gimic(C.nuit,18)}Ajoutez les dates limites à votre agenda.</li><li>${gimic(C.nuit,18)}Montez vos dossiers étape par étape.</li></ul></div>
-  <form class="acard" id="acct"><h2 style="font-size:26px">Créer mon compte</h2><label for="mail">Votre adresse e-mail<input id="mail" type="email" required placeholder="nom@structure.fr"></label>
-  <label for="depsel">Votre département<select id="depsel">${DB.departements.map(x=>`<option value="${x.code}" ${x.code===d.code?'selected':''}>${x.code} · ${esc(x.nom)}</option>`).join('')}</select></label>
-  <button class="btn btn-primary" type="submit">Recevoir mon lien de connexion</button><div class="ok" id="sent" hidden>Les comptes ne sont pas encore ouverts : aucun e-mail n'est envoyé. En attendant, tout est gardé sur cet ordinateur.</div>
-  <span class="muted" style="font-size:14px">Pas de mot de passe à retenir : on vous envoie un lien par e-mail.</span><hr style="border:0;border-top:1px solid var(--rule);width:100%"><span style="font-size:14px">Déjà sur Bòrd Pro ? Connectez-vous avec le même compte, vos informations vous suivent.</span></form></div>${footer()}`;
+  const plus=[['Ma structure','Vos informations et vos documents, saisis une seule fois.'],['Ma recherche','Les aides de votre territoire, celles que vous suivez et leurs dates limites.'],['Mes dossiers','Textes, budget, pièces et vérification, étape par étape.']];
+  return nav('compte')+`<div class="wrap acct"><div><h1>${SUITE?'Pour continuer, passez à l\'espace abonné.':'L\'espace abonné'}</h1><p class="muted" style="font-size:18px;margin:16px 0 0">Chercher une aide reste gratuit et sans compte. L'espace abonné sert à monter vos dossiers.</p><ul>${plus.map(([t,d])=>`<li>${gimic(C.nuit,18)}<span><b>${t}</b><br><span class="muted" style="font-size:16px">${d}</span></span></li>`).join('')}</ul></div>
+  <div class="acard"><h2 style="font-size:26px">Les inscriptions ouvrent bientôt</h2><p style="margin:0">Il n'est pas encore possible de créer un compte. En attendant, toutes les aides et leurs fiches sont en accès libre.</p>
+  <a class="btn ${APERCU?'btn-secondary':'btn-primary'}" href="#resultats">Trouver une aide</a>
+  ${APERCU?'<div class="soonbox"><b>Aperçu sur cet ordinateur</b><span>Ce bouton n\'apparaît pas sur le site en ligne. Il ouvre l\'espace tel que le verra un abonné.</span></div><button class="btn btn-primary" id="apercu">Ouvrir l\'espace abonné</button>':''}</div></div>${footer()}`;
 }
-function bindCompte(){const f=document.getElementById('acct');if(f)f.addEventListener('submit',e=>{e.preventDefault();S.dep=f.querySelector('#depsel').value;save();document.getElementById('sent').hidden=false;});}
+function bindCompte(){const b=document.getElementById('apercu');if(b)b.addEventListener('click',()=>{S.espace=true;save();const v=SUITE||(nbInfos()?'dossiers':'structure');SUITE='';location.hash=v;});}
 
 /* ---------- Ma structure ---------- */
 // Tout reste dans le navigateur : les champs dans le stockage local (S.structure), les fichiers dans IndexedDB.
@@ -796,7 +822,7 @@ function bindDossiers(){const f=document.getElementById('newd');if(f)f.addEventL
 /* Parcours pas à pas */
 function etapes(d){return [['demarrage','Démarrage'],['questions','Les 8 questions'],...groupes(grille(d)).map(g=>['redaction-'+g[0].id,g.map(s=>s.titre).join(' · ')]),['budget','Budget'],['pieces','Pièces'],['radar','Vérification'],['export','Export']];}
 function vDossier(id,tab,sec){
- const d=getD(id);if(!d)return `<div class="wrap"><p class="empty" style="margin-top:40px">Dossier introuvable. <a href="#dossiers">Mes dossiers</a></p></div>`;
+ const d=getD(id);if(!d)return nav('dos')+`<div class="wrap"><p class="empty" style="margin-top:40px">Dossier introuvable. <a href="#dossiers">Mes dossiers</a></p></div>`;
  if(!d.cadre)tab='demarrage';
  const a=DB.aides.find(x=>x.id===d.aide)||{},st=statusOf(a),p=pctOf(d),R=radarOf(d),nb=R.filter(x=>x.niv==='bloquant').length,bt=budgetTotals(d),G=grille(d),GR=groupes(G),F=famOf(d);
  const grp=tab==='redaction'?(GR.find(g=>g.some(s=>s.id===sec))||GR[0]):null,cur=tab==='redaction'?'redaction-'+grp[0].id:tab,E=etapes(d),i=E.findIndex(x=>x[0]===cur);
@@ -996,24 +1022,30 @@ function retrouver(m){if(!m)return;const e=document.querySelector('#app '+m.q);i
 
 /* ---------- Routeur ---------- */
 function render(keepScroll){
-  const h=(location.hash||'#accueil').slice(1), app=document.getElementById('app'), y=window.scrollY;
+  let h=(location.hash||'#accueil').slice(1);const app=document.getElementById('app'), y=window.scrollY;
   const actif=keepScroll?reperer():null;
+  if(!abonne()&&RESERVE.test(h)){SUITE=h;history.replaceState(null,'','#compte');h='compte';}// le visiteur retrouve sa demande après l'ouverture de l'espace
+  else if(h!=='compte')SUITE='';
+  if(abonne()&&h==='compte'){location.replace('#structure');return;}
   if(h==='resultats')RETOUR=false;
   document.body.classList.remove('has-tabbar');document.getElementById('tabbar').innerHTML='';
-  if(h==='q2'||h==='q3'){app.innerHTML=vQuiz(h==='q2'?2:3);bindQuiz(h==='q2'?2:3);}
-  else if(h==='resultats'){app.innerHTML=vResultats();bindResultats();tabbar('aides');}
-  else if(h.startsWith('aide-')){app.innerHTML=vFiche(h.slice(5));tabbar('aides');}
-  else if(h==='calendrier'){app.innerHTML=vCalendrier();bindCal();tabbar('cal');}
-  else if(h==='structure'){app.innerHTML=vStructure();bindStructure();tabbar('str');}
-  else if(h==='compte'){app.innerHTML=vCompte();bindCompte();tabbar('acc');}
-  else if(h==='dossiers'){app.innerHTML=vDossiers();bindDossiers();tabbar('dos');}
+  const mettre=v=>{app.innerHTML=cadre(v);};
+  if(h==='q2'||h==='q3'){mettre(vQuiz(h==='q2'?2:3));bindQuiz(h==='q2'?2:3);if(abonne())tabbar('aides');}
+  else if(h==='q1'&&abonne()){mettre(vDep());bindQ1();tabbar('aides');}
+  else if(h==='resultats'){mettre(vResultats());bindResultats();tabbar('aides');}
+  else if(h.startsWith('aide-')){mettre(vFiche(h.slice(5)));tabbar('aides');}
+  else if(h==='calendrier'){mettre(vCalendrier());bindCal();tabbar('aides');}
+  else if(h==='structure'){mettre(vStructure());bindStructure();tabbar('str');}
+  else if(h==='compte'){mettre(vCompte());bindCompte();tabbar('compte');}
+  else if(h==='dossiers'){mettre(vDossiers());bindDossiers();tabbar('dos');}
   else if(h.startsWith('nouveau-')){const id=newDossier(h.slice(8));location.replace('#dossier-'+id+'-demarrage');return;}
-  else if(h.startsWith('dossier-')){const [,id,tab,sec]=h.split('-');app.innerHTML=vDossier(id,tab||'redaction',sec);bindDossier(id,tab||'redaction',sec);tabbar('dos');}
-  else if(h==='q1'){app.innerHTML=vAccueil();bindQ1();setTimeout(()=>{const i=document.getElementById('depInput');if(i)i.focus();},50);}
-  else {app.innerHTML=vAccueil();bindQ1();const t=document.getElementById(h);if(t&&!keepScroll)setTimeout(()=>t.scrollIntoView(),0);}
+  else if(h.startsWith('dossier-')){const [,id,tab,sec]=h.split('-');mettre(vDossier(id,tab||'redaction',sec));bindDossier(id,tab||'redaction',sec);tabbar('dos');}
+  else {app.innerHTML=vAccueil();bindQ1();tabbar(abonne()?'':h==='offres'?'offres':'accueil');
+    if(h==='q1')setTimeout(()=>{const i=document.getElementById('depInput');if(i)i.focus();},50);
+    else{const t=document.getElementById(h);if(t&&!keepScroll)setTimeout(()=>t.scrollIntoView(),0);}}
   if(keepScroll)window.scrollTo(0,y);else if(!['comment','financeurs','offres'].includes(h))window.scrollTo(0,0);
   if(actif)retrouver(actif);
-  const ti=app.querySelector('h1');document.title=(ti&&h!=='accueil'?ti.textContent.trim()+' · ':'')+'Bòrd Sub';
+  const ti=app.querySelector('h1');document.title=(ti&&!['accueil','q1','offres','comment','financeurs'].includes(h)?ti.textContent.trim()+' · ':'')+'Bòrd Sub';
   app.querySelectorAll('.etapes .on,.secpills .on').forEach(e=>{const n=e.closest('ol')||e.parentElement;n.scrollLeft=e.offsetLeft-n.offsetLeft-16;});
 }
 // Revenir d'une fiche ramène au même endroit de la liste
