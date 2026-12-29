@@ -1,4 +1,4 @@
-/* Bòrd Sub : interface reprise du prototype validé (UI-UX/prototype/index.html). */
+// Bòrd Sub : interface reprise du prototype validé
 const GP="M87 22L61.5 42L44.5 59L28.5 80.5L14 105.5L.5 147L0 203.5L117 810L129 854.5L146.5 889L160.5 907.5L177.5 924.5L203 944.5L228.5 957.5L265.5 968.5L293.5 973L318 973L333.5 969.5L350 968.5L590.5 919.5L643 901.5L663 891L697.5 868L741 825L755 806L780 760.5L794 724.5L803 692.5L811 651.5L811.5 635L815.5 615.5L815.5 567L811.5 547.5L811.5 527L798 454.5L786 414L772 378L749 332L730.5 303.5L715 283L678 246L640.5 218L607 201L582 191L548.5 182.5L522 178L469.5 177.5L454 181L437.5 182L214 225L203 224.5L197 219.5L192.5 206L153.5 4.5L147 0L129 3L112.5 9Z";
 const gimic=(color,h)=>`<svg class="gimic" viewBox="0 0 816 973.5" width="${Math.round(h*816/973.5)}" height="${h}" aria-hidden="true"><path d="${GP}" fill="${color}"/></svg>`;
 const C={nuit:'#10243F',creme:'#F5F2EA',prune:'#6B3FA0'};
@@ -43,7 +43,7 @@ function nav(active){
   <a class="btn btn-secondary" href="#compte" style="min-height:42px;padding:8px 16px">Se connecter</a></div></header>`;
 }
 function tabbar(active){
-  const items=[['resultats','Aides','aides'],['calendrier','Calendrier','cal'],['dossiers','Dossiers','dos'],['compte','Compte','acc']];
+  const items=[['resultats','Aides','aides'],['calendrier','Calendrier','cal'],['dossiers','Dossiers','dos'],['structure','Structure','str']];
   document.getElementById('tabbar').innerHTML=items.map(([h,l,k])=>`<a href="#${h}" class="${k===active?'on':''}">${k===active?gimic(C.creme,18):'<span class="ring"></span>'}${l}</a>`).join('');
   document.body.classList.add('has-tabbar');
 }
@@ -124,6 +124,7 @@ function vResultats(){
   return nav('aides')+`<div class="summary"><div class="wrap"><div class="ans"><span class="demo" style="font-weight:600">VOS RÉPONSES</span><a class="chip" href="#accueil">${esc(d.nom)} (${d.code}) ✎</a><a class="chip" href="#q2">${esc(prof?prof[1]:'Profil : tous')} ✎</a><a class="chip" href="#q3">${esc(proj.length?S.projets.map(p=>PROJETS.find(x=>x[0]===p)[1]).join(', '):'Tous les projets')} ✎</a></div>
   <h1>${esc(titre)}</h1><p class="muted" style="margin:0">Aides nationales, de la DRAC ${esc(d.region)} et de la Région ${esc(d.region)}. Base vérifiée le 21/11/2026.</p></div></div>
   <div class="wrap results"><aside class="facets" aria-label="Filtres">
+   <div class="facet"><h3>Type de projet</h3>${PROJETS.map(p=>{const n=aidesDuDep(dep).filter(a=>p[3].test(a.type_projet+' '+a.programme+' '+a.description)).length;return `<label><input type="checkbox" data-proj="${p[0]}" ${S.projets.includes(p[0])?'checked':''}>${esc(p[1])}<span class="c">${n}</span></label>`;}).join('')}</div>
    <div class="facet"><h3>Statut</h3>${[['ouverte','Ouvertes en ce moment'],['bientot','Ferment dans 14 jours'],['perm','Permanentes, à vérifier'],['fermee','Fermées pour l\'instant']].map(([k,l])=>`<label><input type="checkbox" data-st="${k}" ${F.statut.has(k)?'checked':''}>${l}<span class="c">${cnt(k)}</span></label>`).join('')}</div>
    <div class="facet"><h3>Financeur</h3>${Object.entries(orgs).sort((a,b)=>b[1]-a[1]).map(([o,n])=>`<label><input type="checkbox" data-org="${esc(o)}" ${F.org.has(o)?'checked':''}>${esc(o)}<span class="c">${n}</span></label>`).join('')}</div>
   </aside><div class="list"><div class="listhead"><div class="search"><input id="q" type="search" placeholder="Rechercher : festival, disque, résidence…" value="${esc(F.q)}" aria-label="Rechercher une aide"></div><span class="muted" style="font-size:14px">${list.length} affichée${list.length>1?'s':''} · par date limite</span></div>
@@ -136,6 +137,7 @@ function cardHTML(a,hl){const st=statusOf(a),on=S.suivies.includes(a.id);
   <div class="foot"><div class="kv"><small>MONTANT</small><b>${esc(shortMontant(a)||'Selon le projet')}</b></div><div class="kv"><small>DATE LIMITE</small><b class="mono">${a.prochaine_date_limite?fmtDate(a.prochaine_date_limite):'—'}</b></div><div class="cd">${stHTML(st)}${barHTML(st)}</div></div></a>`;}
 function bindResultats(){
   document.querySelectorAll('[data-st]').forEach(i=>i.addEventListener('change',()=>{i.checked?F.statut.add(i.dataset.st):F.statut.delete(i.dataset.st);render();}));
+  document.querySelectorAll('[data-proj]').forEach(i=>i.addEventListener('change',()=>{const v=i.dataset.proj;S.projets=i.checked?[...new Set([...S.projets,v])]:S.projets.filter(x=>x!==v);F.org.clear();F.shown=12;save();render();}));
   document.querySelectorAll('[data-org]').forEach(i=>i.addEventListener('change',()=>{i.checked?F.org.add(i.dataset.org):F.org.delete(i.dataset.org);render();}));
   const q=document.getElementById('q');if(q){q.addEventListener('input',()=>{F.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{render();const n=document.getElementById('q');n.focus();n.setSelectionRange(n.value.length,n.value.length);},250);});}
   const m=document.getElementById('more');if(m)m.addEventListener('click',()=>{F.shown+=12;render(true);});
@@ -162,7 +164,7 @@ function vFiche(id){
 }
 
 /* ---------- Calendrier (espace connecté) ---------- */
-function side(active){return `<aside class="side"><a class="brand" href="#accueil" style="background:none">${gimic(C.creme,26)}Bòrd Sub</a>${[['resultats','Aides','aides'],['calendrier','Calendrier','cal'],['dossiers','Mes dossiers','dos'],['compte','Ma structure','str']].map(([h,l,k])=>`<a href="#${h}" class="${k===active?'on':''}">${k===active?gimic(C.creme,16):'<span class="sp"></span>'}${l}${k==='str'?'<small>BIENTÔT</small>':''}</a>`).join('')}<div class="foot"><small>MODE AUTONOME</small>Rattacher à Bòrd Pro</div></aside>`;}
+function side(active){return `<aside class="side"><a class="brand" href="#accueil" style="background:none">${gimic(C.creme,26)}Bòrd Sub</a>${[['resultats','Aides','aides'],['calendrier','Calendrier','cal'],['dossiers','Mes dossiers','dos'],['structure','Ma structure','str']].map(([h,l,k])=>`<a href="#${h}" class="${k===active?'on':''}">${k===active?gimic(C.creme,16):'<span class="sp"></span>'}${l}</a>`).join('')}<div class="foot"><small>MODE AUTONOME</small>Rattacher à Bòrd Pro</div></aside>`;}
 function vCalendrier(){
   const list=S.suivies.map(id=>DB.aides.find(a=>a.id===id)).filter(Boolean);
   const dated=list.filter(a=>a.prochaine_date_limite&&days(a.prochaine_date_limite)>=0).sort((a,b)=>a.prochaine_date_limite.localeCompare(b.prochaine_date_limite)), other=list.filter(a=>!dated.includes(a));
@@ -189,230 +191,728 @@ function vCompte(){
 }
 function bindCompte(){const f=document.getElementById('acct');if(f)f.addEventListener('submit',e=>{e.preventDefault();S.dep=f.querySelector('#depsel').value;save();document.getElementById('sent').hidden=false;});}
 
-/* ---------- Dossiers : modèle ---------- */
-const eur=n=>new Intl.NumberFormat('fr-FR',{minimumFractionDigits:Number.isInteger(Math.round(n*100)/100)?0:2,maximumFractionDigits:2}).format(n).replace(/\u202f/g,'\u00a0')+'\u00a0€';
-const cents=n=>Math.round((Number(n)||0)*100);
+/* ---------- Ma structure ---------- */
+// Tout reste dans le navigateur : les champs dans le stockage local (S.structure), les fichiers dans IndexedDB.
+S.structure=Object.assign({f:{},docs:{},res:[]},S.structure||{});
+const STR=()=>S.structure, SF=()=>S.structure.f;
+const FORMES=['Association loi 1901','SARL','SAS','SCOP','SCIC','EI / micro-entreprise','Autre'];
+const LICS=[['1','Catégorie 1','exploitant de lieu'],['2','Catégorie 2','producteur, entrepreneur de tournées'],['3','Catégorie 3','diffuseur']];
+const SECTIONS_STR=[
+ {id:'identite',t:'Identité',f:[['nom','Nom de la structure'],['sigle','Sigle'],['forme','Forme juridique','select',FORMES],['creation','Date de création','date'],['objet','Objet (tel qu\'écrit dans les statuts)','textarea']]},
+ {id:'numeros',t:'Numéros',f:[['siret','SIRET','text','14 chiffres'],['ape','Code APE / NAF','text','Ex. 9001Z'],['rna','N° RNA','text','W + 9 chiffres',f=>f.forme==='Association loi 1901'],['tva','N° de TVA intracommunautaire','text','FR…'],['tva_non','Non assujettie à la TVA','check']]},
+ {id:'licences',t:'Licences d\'entrepreneur de spectacles',lic:true,f:LICS.flatMap(([n,l])=>[['lic'+n+'_num',l+' · numéro','text','PLATESV-…'],['lic'+n+'_date',l+' · valable jusqu\'au','date']])},
+ {id:'engagements',t:'Engagements',f:[['cer','Contrat d\'engagement républicain souscrit (associations)','check',null,f=>f.forme==='Association loi 1901'],['vhss','Prévention des VHSS : formation suivie, référent·e, procédure de signalement','textarea'],['vhss_decl','N° de déclaration ou attestation VHSS (si le financeur le demande)']]},
+ {id:'coord',t:'Coordonnées',f:[['adresse','Adresse'],['cp','Code postal'],['ville','Ville'],['dep','Département','dep'],['tel','Téléphone','tel'],['email','E-mail','email'],['site','Site internet','url']]},
+ {id:'repr',t:'Représentant légal et contact dossier',f:[['rep_nom','Représentant légal · nom'],['rep_fonction','Représentant légal · fonction','text','Ex. président·e, gérant·e'],['contact_nom','Contact dossier · nom'],['contact_email','Contact dossier · e-mail','email'],['contact_tel','Contact dossier · téléphone','tel']]},
+ {id:'activite',t:'Activité',f:[['esthetiques','Esthétiques, disciplines','text','Ex. jazz, chanson, théâtre musical'],['salaries','Salariés permanents','number'],['intermittents','Intermittents employés par an','number'],['budget','Budget annuel (€)','number'],['convention','Convention collective','text','Ex. CCNEAC, CCNSVP'],['assurance','Assurance responsabilité civile','text','Assureur et n° de contrat']]},
+ {id:'projet_art',t:'Projet artistique',f:[['presentation','Présentation de la structure','textarea'],['projet','Projet artistique','textarea'],['territoire','Territoire','textarea']]}
+];
+const DOCS=[
+ ['statuts','Statuts',/statut/i],
+ ['sirene','Avis de situation SIRENE ou Kbis',/sirene|kbis|insee|avis de situation/i],
+ ['rib','RIB',/\brib\b|identité bancaire/i],
+ ['urssaf','Attestation URSSAF',/urssaf|vigilance/i],
+ ['fiscale','Attestation de régularité fiscale',/fiscal/i],
+ ['licences','Licences d\'entrepreneur de spectacles',/licence/i],
+ ['rapport','Rapport d\'activité',/rapport d.activit|bilan d.activit/i],
+ ['comptes','Derniers comptes approuvés',/comptes|bilan (comptable|financier)|compte de résultat/i],
+ ['budget','Budget prévisionnel',/budget/i],
+ ['bureau','Liste des membres du bureau',/bureau|conseil d.administration/i],
+ ['dossier_art','Dossier artistique',/dossier artistique|press ?book|epk/i],
+ ['presse','Revue de presse',/presse/i]
+];
+const ACCEPT_DOC='.pdf,.png,.jpg,.jpeg,.webp,.heic,.doc,.docx,.odt';
+const fieldsOf=sec=>sec.f.filter(x=>!x[4]||x[4](SF()));
+const filled=(k)=>{const f=SF();if(k==='tva'||k==='tva_non')return !!(f.tva||f.tva_non);if(k==='dep')return !!(f.dep||S.dep);return f[k]!=null&&String(f[k]).trim()!=='';};
+const countSec=sec=>{const fs=fieldsOf(sec).filter(x=>x[0]!=='tva_non');return [fs.filter(x=>filled(x[0])).length,fs.length];};
+function licAlerts(){const f=SF(),out=[];for(const [n,l] of LICS){const dt=f['lic'+n+'_date'];if(!dt)continue;const j=days(dt);if(j<0)out.push({n,l,j,txt:`${l} : licence expirée depuis le ${fmtDate(dt).toLowerCase()}.`,niv:'ko'});else if(j<=90)out.push({n,l,j,txt:`${l} : licence à renouveler, elle expire dans ${j} jour${j>1?'s':''}.`,niv:'warn'});}return out;}
+const docFor=label=>{const m=DOCS.find(([,,re])=>re.test(label));return m&&STR().docs[m[0]]?{key:m[0],...STR().docs[m[0]]}:null;};
+const kb=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' Mo':Math.max(1,Math.round(n/1024))+' Ko';
+const frDate=iso=>iso?iso.slice(0,10).split('-').reverse().join('/'):'';
+
+/* Fichiers : IndexedDB */
+const IDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open('bordsub',1);r.onupgradeneeded=()=>r.result.createObjectStore('fichiers',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));},
+ async run(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('fichiers',mode),q=fn(t.objectStore('fichiers'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});},
+ put(o){return this.run('readwrite',s=>s.put(o));},del(id){return this.run('readwrite',s=>s.delete(id));},get(id){return this.run('readonly',s=>s.get(id));},all(){return this.run('readonly',s=>s.getAll());}};
+const RES_TXT={};// texte extrait des ressources, chargé en mémoire au démarrage
+async function chargerTextes(){try{(await IDB.all()).forEach(o=>{if(o.kind==='ia'&&o.texte)RES_TXT[o.id]=o.texte;});}catch(e){console.warn('IndexedDB indisponible',e);}}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* Lecture du texte des documents (dans le navigateur) */
+const LIBS={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',mammoth:'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js'};
+const loadLib=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Bibliothèque non chargée : '+src));document.head.appendChild(s);});
+const MAXT=50000;
+async function extraireTexte(file){const n=file.name.toLowerCase();let t=null;
+ try{
+  if(/\.(txt|md|csv|rtf|html?|json)$/.test(n)||(file.type||'').startsWith('text/'))t=await file.text();
+  else if(n.endsWith('.pdf')){if(!window.pdfjsLib)await loadLib(LIBS.pdf);pdfjsLib.GlobalWorkerOptions.workerSrc=LIBS.pdfw;const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;t='';for(let i=1;i<=pdf.numPages&&t.length<MAXT;i++){const c=await (await pdf.getPage(i)).getTextContent();t+=c.items.map(x=>x.str).join(' ')+'\n';}}
+  else if(n.endsWith('.docx')){if(!window.mammoth)await loadLib(LIBS.mammoth);t=(await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value;}
+ }catch(e){console.warn('Texte non lu',file.name,e);t=null;}
+ if(t==null)return null;t=t.replace(/[ \t ]+/g,' ').replace(/\n\s*\n+/g,'\n\n').trim();return t?t.slice(0,MAXT):null;}
+
+/* Contexte pour Paratge et Radar */
+function contexteStructure(max=12000){const f=SF(),lines=[];const dep=depObj(f.dep||S.dep||'34');
+ for(const sec of SECTIONS_STR){const vals=fieldsOf(sec).filter(x=>x[0]!=='tva_non'&&filled(x[0])&&x[0]!=='dep').map(([k,l])=>`${l} : ${String(f[k]).trim()}`);if(sec.id==='numeros'&&f.tva_non)vals.push('TVA : non assujettie');if(sec.id==='coord'&&dep)vals.push(`Département : ${dep.nom} (${dep.code}), région ${dep.region}`);if(vals.length)lines.push(`## ${sec.t}\n`+vals.join('\n'));}
+ const docs=DOCS.filter(([k])=>STR().docs[k]).map(([,l])=>l);if(docs.length)lines.push('## Pièces administratives disponibles\n'+docs.join(', '));
+ let out=lines.join('\n\n');const res=STR().res;
+ if(res.length){out+='\n\n## Documents de référence déposés';const per=Math.max(800,Math.floor((max-out.length)/res.length));
+  for(const r of res){const t=RES_TXT[r.id];out+=`\n\n### « ${r.name} »${r.usage?' · sert à : '+r.usage:''}\n`+(t?(t.length>per?t.slice(0,per)+' […]':t):'(texte non lu, seulement le nom du fichier)');}}
+ return out.length>max?out.slice(0,max)+' […]':out;}
+function paratgePrompt(d,s){const a=DB.aides.find(x=>x.id===d.aide)||{},r=d.rep[s.id]||{};
+ return `Tu es Paratge, assistant de rédaction de dossiers de subvention pour le spectacle vivant et la musique.
+Règles : tu n'inventes rien. Chaque information manquante reste marquée [À COMPLÉTER : …]. Phrases simples, faits vérifiables.
+
+# La structure
+${contexteStructure()}
+
+# L'aide
+${orgName(a)} · ${a.programme||''}
+${a.description||''}
+
+# Section à rédiger : ${s.titre}
+${s.aide}
+Réponses du porteur :
+${s.qs.map(([k,q])=>`- ${q} : ${r[k]||'[pas de réponse]'}`).join('\n')}`;}
+function relecturePrompt(d){const a=DB.aides.find(x=>x.id===d.aide)||{},bt=budgetTotals(d);
+ return `Tu es Radar, relecteur de dossiers de subvention. Tu signales, tu ne modifies rien.
+
+# La structure
+${contexteStructure(8000)}
+
+# L'aide
+${orgName(a)} · ${a.programme||''} · plafond : ${a.montant_max_eur||'non précisé'}
+
+# Le dossier
+${grille(d).map(s=>`## ${s.titre}\n${(d.txt[s.id]||{}).t||'[vide]'}`).join('\n\n')}
+
+# Budget (calculé par l'appli)
+Charges ${eur(bt.ch)} · Produits ${eur(bt.pr)} · Aide demandée ${eur(bt.aide)}`;}
+window.paratgePrompt=paratgePrompt;window.relecturePrompt=relecturePrompt;window.contexteStructure=contexteStructure;
+const nbInfos=()=>SECTIONS_STR.reduce((n,s)=>n+countSec(s)[0],0);
+const savoirHTML=()=>{const n=nbInfos(),d=Object.keys(STR().docs).length,r=STR().res.length;return `<p class="muted" style="margin:0;font-size:14px">${n||d||r?`Je connais votre structure : ${n} information${n>1?'s':''}, ${d} pièce${d>1?'s':''}, ${r} document${r>1?'s':''} de référence.`:'Je ne connais pas encore votre structure.'} <a href="#structure" style="color:var(--prune);font-weight:600">Ma structure →</a></p>`;};
+
+/* Vue */
+let OPEN=new Set(['identite']);
+function fieldHTML([k,l,type,ph]){const v=SF()[k]??'';const id='sf-'+k,wide=type==='textarea'?' wide':'';
+ if(type==='select')return `<label class="sfield" for="${id}">${esc(l)}<select id="${id}" data-sf="${k}"><option value="">Choisir…</option>${ph.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+ if(type==='dep'){const cur=v||S.dep||'';return `<label class="sfield" for="${id}">${esc(l)}<select id="${id}" data-sf="${k}"><option value="">Choisir…</option>${DB.departements.map(x=>`<option value="${x.code}" ${x.code===cur?'selected':''}>${x.code} · ${esc(x.nom)}</option>`).join('')}</select><small class="muted">Sert aussi à trouver vos aides.</small></label>`;}
+ if(type==='check')return `<label class="sfield check"><input type="checkbox" data-sf="${k}" ${v?'checked':''}>${esc(l)}</label>`;
+ if(type==='textarea')return `<label class="sfield${wide}" for="${id}">${esc(l)}<textarea id="${id}" data-sf="${k}" rows="4">${esc(v)}</textarea></label>`;
+ return `<label class="sfield" for="${id}">${esc(l)}<input id="${id}" data-sf="${k}" type="${type||'text'}" ${type==='number'?'min="0" inputmode="numeric"':''} value="${esc(v)}" ${ph?`placeholder="${esc(ph)}"`:''}></label>`;}
+function secHTML(sec){const [a,b]=countSec(sec),al=sec.lic?licAlerts():[];
+ const body=sec.lic?LICS.map(([n,l,desc])=>{const x=al.find(z=>z.n===n);return `<div class="licrow"><b>${l} <span class="muted" style="font-weight:400">· ${desc}</span></b>${x?`<span class="licalert ${x.niv}">${x.niv==='ko'?'Expirée':'Expire dans '+x.j+' j'}</span>`:''}<div class="sgrid">${fieldHTML(['lic'+n+'_num','Numéro','text','PLATESV-…'])}${fieldHTML(['lic'+n+'_date','Valable jusqu\'au','date'])}</div></div>`;}).join('')+'<p class="muted" style="margin:0;font-size:14px">Remplissez seulement les catégories que vous détenez.</p>':`<div class="sgrid">${fieldsOf(sec).map(fieldHTML).join('')}</div>`;
+ return `<details class="sbloc" data-sec="${sec.id}" ${OPEN.has(sec.id)?'open':''}><summary><span class="t">${esc(sec.t)}</span>${al.length?`<span class="licalert ${al.some(x=>x.niv==='ko')?'ko':'warn'}">${al.length} alerte${al.length>1?'s':''}</span>`:''}<span class="cpt" data-cpt="${sec.id}">${a} champ${a>1?'s':''} sur ${b}</span><span class="bar"><i style="width:${b?Math.round(100*a/b):0}%"></i></span></summary><div class="sbody">${body}</div></details>`;}
+function vStructure(){const f=SF(),tot=SECTIONS_STR.reduce((s,x)=>{const [a,b]=countSec(x);return [s[0]+a,s[1]+b];},[0,0]),al=licAlerts(),docs=STR().docs,res=STR().res;
+ return `<div class="filet"><i></i><i></i><i></i><i></i><i></i></div><div class="app">${side('str')}<main class="main wrap" style="max-width:none">
+ <div class="sechead" style="margin:0"><div><span class="demo" id="sttot">MA STRUCTURE · ${tot[0]} CHAMPS SUR ${tot[1]}</span><h1>${esc(f.nom||'Ma structure')}</h1></div></div>
+ <div class="localnote"><b>Vos informations et fichiers restent sur cet ordinateur pour l'instant.</b> Aucune donnée n'est envoyée ailleurs, sauf à l'IA que vous connectez vous-même (rubrique « Mon IA »), au moment où vous lui demandez une rédaction, une analyse ou une relecture.</div>
+ <div class="sblocs">${iaHTML()}</div>
+ ${al.map(x=>`<div class="verdict ${x.niv==='ko'?'ko':'warn'}">${esc(x.txt)}</div>`).join('')}
+ <h2 class="sth">Informations légales et administratives</h2>
+ <div class="sblocs">${SECTIONS_STR.map(secHTML).join('')}</div>
+ <h2 class="sth">Documents administratifs</h2><p class="muted" style="margin:0">Déposez-les une fois : ils se cochent tout seuls dans l'onglet Pièces de vos dossiers. PDF, image ou Word.</p>
+ <div class="plist">${DOCS.map(([k,l])=>{const d=docs[k];return `<div class="prow"><div style="min-width:0"><b>${esc(l)}</b><div class="muted" style="font-size:14px;overflow-wrap:anywhere">${d?`<a href="#" data-open="${d.id}">${esc(d.name)}</a> · déposé le ${frDate(d.date)}`:'Pas encore déposé.'}</div></div><span class="st ${d?'ouverte':'fermee'}">${d?ICON.ouverte+'Déposé':ICON.fermee+'Manquant'}</span><span class="pacts"><label class="btn btn-secondary">${d?'Remplacer':'Déposer'}<input type="file" hidden accept="${ACCEPT_DOC}" data-doc="${k}"></label>${d?`<button class="btn btn-secondary" data-deldoc="${k}">Supprimer</button>`:''}</span></div>`;}).join('')}</div>
+ <h2 class="sth">Ressources pour l'IA</h2><p class="muted" style="margin:0">Anciens dossiers, bilans, dossier de presse, notes… Paratge et Radar lisent leur texte pour mieux vous connaître. Le texte est lu pour les PDF, les fichiers Word (.docx) et les fichiers texte.</p>
+ <label class="drop" id="drop"><input type="file" multiple hidden id="resin"><b>Ajouter des documents</b><span class="muted">Cliquez ou glissez vos fichiers ici.</span></label>
+ <div id="resmsg" class="muted" hidden></div>
+ <div class="plist">${res.map(r=>`<div class="resrow"><div style="min-width:0;display:flex;flex-direction:column;gap:8px"><div><b style="overflow-wrap:anywhere"><a href="#" data-open="${r.id}">${esc(r.name)}</a></b><div class="muted" style="font-size:14px">${kb(r.size)} · ajouté le ${frDate(r.date)} · ${r.nbcar?`texte lu : ${r.nbcar.toLocaleString('fr-FR')} caractères`:'texte non lu, seul le nom est utilisé'}</div></div><label class="sfield">À quoi sert ce document ?<input data-usage="${r.id}" value="${esc(r.usage||'')}" placeholder="Ex. dossier DRAC 2025 accepté, à reprendre"></label></div><button class="btn btn-secondary" data-delres="${r.id}">Supprimer</button></div>`).join('')}</div>
+ </main></div>`;}
+async function deposer(file,kind,key){const id=newId(),date=new Date().toISOString();const texte=kind==='ia'?await extraireTexte(file):null;
+ await IDB.put({id,kind,key:key||null,name:file.name,type:file.type,size:file.size,date,blob:file,texte});
+ if(kind==='doc'){const old=STR().docs[key];if(old)await IDB.del(old.id).catch(()=>{});STR().docs[key]={id,name:file.name,date,size:file.size};}
+ else{if(texte)RES_TXT[id]=texte;STR().res.push({id,name:file.name,date,size:file.size,usage:'',nbcar:texte?texte.length:0});}
+ save();}
+function bindStructure(){
+ bindIA();
+ document.querySelectorAll('details.sbloc').forEach(d=>d.addEventListener('toggle',()=>{d.open?OPEN.add(d.dataset.sec):OPEN.delete(d.dataset.sec);}));
+ const maj=()=>{let A=0,B=0;for(const sec of SECTIONS_STR){const [a,b]=countSec(sec);A+=a;B+=b;const c=document.querySelector(`[data-cpt="${sec.id}"]`);if(c){c.textContent=`${a} champ${a>1?'s':''} sur ${b}`;c.nextElementSibling.firstElementChild.style.width=(b?Math.round(100*a/b):0)+'%';}}const t=document.getElementById('sttot');if(t)t.textContent=`MA STRUCTURE · ${A} CHAMPS SUR ${B}`;};
+ document.querySelectorAll('[data-sf]').forEach(i=>{const k=i.dataset.sf;
+  i.addEventListener('input',()=>{SF()[k]=i.type==='checkbox'?i.checked:i.value;save();maj();});
+  i.addEventListener('change',()=>{SF()[k]=i.type==='checkbox'?i.checked:i.value;if(k==='dep'&&i.value)S.dep=i.value;save();if(['forme','dep','nom','tva_non'].includes(k)||k.endsWith('_date'))render(true);});});
+ document.querySelectorAll('[data-doc]').forEach(i=>i.addEventListener('change',async()=>{const f=i.files[0];if(!f)return;try{await deposer(f,'doc',i.dataset.doc);}catch(e){alert('Le fichier n\'a pas pu être enregistré sur cet ordinateur.');console.error(e);}render(true);}));
+ document.querySelectorAll('[data-deldoc]').forEach(b=>b.addEventListener('click',async()=>{const k=b.dataset.deldoc,d=STR().docs[k];if(!d||!confirm(`Supprimer « ${d.name} » ?`))return;await IDB.del(d.id).catch(()=>{});delete STR().docs[k];save();render(true);}));
+ document.querySelectorAll('[data-open]').forEach(a=>a.addEventListener('click',async e=>{e.preventDefault();const o=await IDB.get(a.dataset.open).catch(()=>null);if(!o||!o.blob){alert('Fichier introuvable sur cet ordinateur.');return;}const u=URL.createObjectURL(o.blob);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000);}));
+ const ajouter=async files=>{if(!files.length)return;const m=document.getElementById('resmsg');m.hidden=false;m.textContent=`Lecture de ${files.length} fichier${files.length>1?'s':''}…`;for(const f of files){try{await deposer(f,'ia');}catch(e){console.error(e);alert(`« ${f.name} » n'a pas pu être enregistré.`);}}render(true);};
+ const ri=document.getElementById('resin');if(ri)ri.addEventListener('change',()=>ajouter([...ri.files]));
+ const dz=document.getElementById('drop');if(dz){dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});dz.addEventListener('dragleave',()=>dz.classList.remove('over'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');ajouter([...e.dataTransfer.files]);});}
+ document.querySelectorAll('[data-usage]').forEach(i=>i.addEventListener('input',()=>{const r=STR().res.find(x=>x.id===i.dataset.usage);if(r){r.usage=i.value;save();}}));
+ document.querySelectorAll('[data-delres]').forEach(b=>b.addEventListener('click',async()=>{const id=b.dataset.delres,r=STR().res.find(x=>x.id===id);if(!r||!confirm(`Supprimer « ${r.name} » ?`))return;await IDB.del(id).catch(()=>{});delete RES_TXT[id];STR().res=STR().res.filter(x=>x.id!==id);save();render(true);}));
+}
+
+const pieceOk=(d,p)=>d.pieces[p.l]==="ok"||!!docFor(p.l)||(/vhss/i.test(p.l)&&!!(SF().vhss_decl||"").trim())||(/engagement républicain/i.test(p.l)&&!!SF().cer);
+// Réponses de Paratge préremplies depuis Ma structure (vos propres réponses restent prioritaires)
+function prefill(){const f=SF(),o={};if(f.nom)o.nom=f.nom;if(f.creation)o.annee=f.creation.slice(0,4);if(f.objet||f.presentation)o.activite=f.presentation||f.objet;return o;}
+
+/* ---------- Dossiers : modèle (méthode dossiers-culture) ---------- */
+// Garde-fous : rien d'inventé ([À COMPLÉTER : …]), budget quantité × prix équilibré au centime, Radar en règles fixes.
+const eur=n=>new Intl.NumberFormat('fr-FR',{minimumFractionDigits:Number.isInteger(Math.round(n*100)/100)?0:2,maximumFractionDigits:2}).format(n).replace(/ /g,' ')+' €';
+const cents=n=>Math.round((Number(String(n??'').replace(/\s/g,'').replace(',','.'))||0)*100);
 const MK=l=>`[À COMPLÉTER : ${l}]`;
+const pct=(a,b)=>b?Math.round(100*a/b):0;
+
+/* Cadrage */
+const TYPES_D=[['aide','Demande d\'aide pour un projet'],['activite','Projet d\'activité ou fonctionnement'],['bilan','Bilan ou compte rendu']];
+const PROJ_D=[['creation','Création'],['tournee','Tournée'],['festival','Festival'],['residence','Résidence'],['enregistrement','Enregistrement'],['action','Action culturelle'],['outil','Outil ou service']];
+const lab=(L,k)=>(L.find(x=>x[0]===k)||[,''])[1];
+function devinerProjet(a){const t=`${a.type_projet||''} ${a.programme||''}`;return /phonograph|enregistr|disque|album/i.test(t)?'enregistrement':/festival/i.test(t)?'festival':/résidence/i.test(t)?'residence':/tournée|diffusion|export/i.test(t)?'tournee':/éducation|action culturelle|médiation/i.test(t)?'action':'creation';}
+
+/* Les 8 questions qui comptent le plus (leurs réponses alimentent toutes les sections) */
+const Q8=[['dates','Quelles dates et quels lieux sont confirmés, lesquels sont en option ?'],['equipe','Qui compose l\'équipe, avec quel statut et quelle rémunération (cachet, service, forfait) ?'],['partenaires','Quels partenaires sont acquis par écrit, lesquels sont seulement sollicités ?'],['chiffres','D\'où viennent les chiffres du budget (devis, réalisé de l\'an dernier, estimation) ?'],['nature','Qu\'est-ce qui est fourni sans être payé (bénévoles, prêts, mises à disposition), et combien ça vaudrait ?'],['publics','Quelles actions vers les publics, avec qui, pour combien de personnes ?'],['transversaux','Qu\'est-ce qui est déjà fait sur l\'écologie, l\'égalité, la prévention des VHSS, l\'accessibilité ?'],['sans','Qu\'est-ce que l\'aide permet que le projet ne pourrait pas faire sans elle ?']];
+
+/* Familles de financeurs */
+const TRANSV={ecologie:['Écologie',/écolog|carbone|déchet|mobilit|transition|\btri\b|réemploi|circuits? courts?/i],egalite:['Égalité femmes-hommes',/égalit|parit|femmes/i],vhss:['Prévention des VHSS',/vhss|harcèlement|violences? sexis|violences et harc/i],droits:['Droits culturels',/droits culturels|habitants|particip/i],accessibilite:['Accessibilité',/accessib|pmr|handicap|\blsf\b|falc|tarif réduit|gratuit/i],eac:['Éducation artistique et culturelle',/\beac\b|éducation artistique|scolaire|élèves|collège|école|lycée/i]};
+const FAM={
+ drac:{nom:'DRAC',pub:1,ordre:['resume','porteur','projet','intention','programmation','equipe','moyens','publics','ancrage','transversaux','calendrier','indicateurs','demande'],transv:['ecologie','egalite','vhss','droits','eac'],accent:{porteur:'Le parcours de l\'équipe et sa professionnalisation.',intention:'L\'exigence et la singularité artistique, lisibles par un conseiller qui n\'a pas vu le travail.',equipe:'L\'emploi artistique : nombre de contrats, rémunération aux minima.',programmation:'La diffusion et le rayonnement régional.'}},
+ region:{nom:'Région',pub:1,ordre:['resume','porteur','projet','ancrage','publics','equipe','moyens','programmation','intention','transversaux','calendrier','indicateurs','demande'],transv:['ecologie','accessibilite','egalite','vhss'],accent:{ancrage:'Le maillage du territoire (rural, quartiers), l\'emploi local et les retombées économiques chiffrées, avec la méthode de calcul.',equipe:'Les artistes et l\'équipe implantés en région.',moyens:'Les prestataires locaux et les dépenses engagées sur le territoire.'}},
+ cnm:{nom:'CNM',pub:1,ordre:['resume','porteur','projet','programmation','equipe','moyens','ancrage','transversaux','calendrier','indicateurs','demande'],transv:['vhss','egalite','ecologie'],accent:{programmation:'Des faits : dates, lieux, jauges, contrats, recettes, plan de diffusion.',equipe:'Les cachets et contrats des artistes, leur développement de carrière.',moyens:'L\'économie du projet : recettes attendues, dépenses éligibles au règlement général des aides.',transversaux:'La prévention des VHSS est une condition des aides du CNM.'}},
+ sc:{nom:'Société civile',pub:0,ordre:['resume','porteur','projet','intention','programmation','equipe','moyens','calendrier','demande'],transv:[],accent:{equipe:'L\'emploi et la rémunération des artistes qu\'elle représente, leur statut.',programmation:'Le nombre de dates ou de représentations (souvent un minimum exigé).',demande:'La partie du budget ciblée par l\'aide (cachets, création, promotion), pas la production générale.'}},
+ collectivite:{nom:'Département ou commune',pub:1,ordre:['resume','porteur','projet','publics','ancrage','programmation','equipe','moyens','transversaux','calendrier','demande'],transv:['accessibilite','eac','droits'],accent:{publics:'Le bénéfice direct pour les habitants : publics locaux, scolaires, jeunes.',ancrage:'Les partenariats avec les acteurs du territoire.'}},
+ mecenat:{nom:'Mécénat ou fondation',pub:0,court:1,ordre:['resume','projet','publics','ancrage','porteur','equipe','calendrier','demande'],transv:[],accent:{projet:'Le sens du projet et son adéquation avec les valeurs du mécène.',demande:'Les contreparties et la visibilité proposées (sans promettre de reçu fiscal non vérifié).'}},
+ defaut:{nom:'Générique',pub:0,ordre:['resume','porteur','projet','intention','programmation','equipe','moyens','publics','ancrage','transversaux','calendrier','indicateurs','demande'],transv:[],accent:{}}
+};
+function famille(a){const o=(a.organisme||'')+' '+(a.programme||'');if(/^DRAC/.test(a.organisme||''))return 'drac';if(/^Région/.test(a.organisme||''))return 'region';if(/^CNM/.test(a.organisme||''))return 'cnm';if(/adami|spedidam|sacem|sacd|scpp|sppf/i.test(o))return 'sc';if(/départ|commune|ville|métropole|agglo|intercommun/i.test(o))return 'collectivite';if(/fondation|mécénat|mecenat/i.test(o))return 'mecenat';return 'defaut';}
+const famOf=d=>FAM[famille(DB.aides.find(x=>x.id===d.aide)||{})];
+
+/* Base commune des sections (structure du dossier maître) */
+const SECS={
+ resume:{titre:'Résumé',min:400,oblig:1,aide:'5 à 8 lignes : quoi, qui, où, quand, pour qui, combien, ce que l\'aide permet. C\'est souvent la seule partie lue en entier.',crit:'Comprendre le projet en trente secondes.',qs:[['quoi','Le projet en une phrase : que verra ou entendra le public ?'],['dates','Où et quand ?'],['publics','Pour qui, et pour combien de personnes ?'],['sans','Ce que l\'aide permet']],
+  tpl:(r,d,b)=>`${r.quoi||MK('le projet en une phrase')} Il se déroule ${r.dates||MK('lieux et dates')} et s'adresse à ${r.publics||MK('publics et nombre de personnes')}.\n\nNous sollicitons ${b.aide?eur(b.aide):MK('montant demandé')} sur un budget total de ${b.ch?eur(b.ch):MK('budget total')}. Ce soutien permettra ${r.sans||MK('ce que l\'aide permet')}.`},
+ porteur:{titre:'Le porteur',min:500,aide:'Statut, date de création, licence, parcours en quelques chiffres. Deux ou trois paragraphes, pas un historique.',crit:'Une structure solide et légitime pour porter ce projet.',qs:[['nom','Nom de la structure'],['statut','Statut, année de création, licence'],['parcours','Parcours en chiffres : dates jouées, éditions, publics, budget de l\'an dernier']],
+  tpl:r=>`${r.nom||MK('nom de la structure')} est ${r.statut||MK('statut, année de création, licence')}.\n\nSon parcours se mesure en quelques chiffres : ${r.parcours||MK('dates jouées, éditions, publics, budget de l\'an dernier')}.`},
+ projet:{titre:'Le projet',min:800,oblig:1,aide:'Contexte et genèse, besoin auquel il répond, objectifs.',crit:'Pourquoi ce projet, pourquoi maintenant, pourquoi vous.',qs:[['genese','Pourquoi ce projet, pourquoi maintenant, pourquoi vous ?'],['besoin','À quel besoin répond-il ? Un constat chiffré si possible.'],['objectifs','Objectifs mesurables et datés']],
+  tpl:r=>`${r.genese||MK('genèse : pourquoi ce projet, pourquoi maintenant')}\n\nCe projet répond à un besoin identifié : ${r.besoin||MK('constat chiffré et sourcé')}. Pour y répondre, nous nous fixons les objectifs suivants : ${r.objectifs||MK('objectifs mesurables et datés')}.`},
+ intention:{titre:'Note d\'intention artistique',min:600,aide:'Le propos, la forme, l\'esthétique. Seul endroit où une écriture plus sensible est bienvenue, et compréhensible par un non-spécialiste.',crit:'Une démarche artistique lisible.',qs:[['propos','Le propos : de quoi parle le projet ?'],['forme','La forme : durée, nombre d\'interprètes, dispositif'],['esthetique','L\'esthétique, les références, les choix concrets']],
+  tpl:r=>`${r.propos||MK('le propos')}\n\nLa forme : ${r.forme||MK('durée, nombre d\'interprètes, dispositif')}. ${r.esthetique||MK('esthétique et choix concrets')}`},
+ programmation:{titre:'Programmation ou déroulé',min:300,aide:'Les dates, les lieux, le contenu, le format. Ce qui est confirmé et ce qui est en option.',crit:'Un projet daté et situé.',qs:[['dates','Dates et lieux, confirmés ou en option'],['contenu','Contenu et format de chaque date']],
+  tpl:r=>`Calendrier des dates : ${r.dates||MK('dates et lieux, confirmés ou en option')}.\n\n${r.contenu||MK('contenu et format de chaque date')}`},
+ equipe:{titre:'Équipe',min:400,oblig:1,aide:'Qui fait quoi, avec quel statut (salarié, intermittent, prestataire, bénévole).',crit:'Les bonnes personnes, rémunérées correctement.',qs:[['equipe','Qui fait quoi, avec quel statut et quelle rémunération ?']],
+  tpl:r=>`Le projet réunit ${r.equipe||MK('qui fait quoi, statut et rémunération')}.`},
+ moyens:{titre:'Moyens humains, techniques et financiers',min:500,oblig:1,aide:'De quoi permettre à l\'instructeur de répondre « oui, ils ont de quoi le faire ».',crit:'La faisabilité.',qs:[['humains','Moyens humains : personnes, temps consacré, bénévoles'],['techniques','Moyens techniques : lieux, jauge, matériel, prestataires'],['chiffres','D\'où viennent les chiffres du budget ?'],['nature','Ce qui est fourni sans être payé, et sa valeur']],
+  tpl:r=>`Moyens humains : ${r.humains||MK('personnes, temps consacré, bénévoles')}.\n\nMoyens techniques : ${r.techniques||MK('lieux, jauge, matériel, prestataires')}.\n\nLe budget s'appuie sur ${r.chiffres||MK('devis, réalisé de l\'an dernier ou estimation')}. Au-delà du numéraire, le projet mobilise ${r.nature||MK('contributions en nature et leur valeur')}.`},
+ publics:{titre:'Publics et actions culturelles',min:400,aide:'À qui s\'adresse le projet, tarifs, médiation, accessibilité.',crit:'Des publics nommés et des actions concrètes.',qs:[['publics','Actions vers les publics : avec qui, pour combien de personnes ?'],['tarifs','Tarifs et accessibilité']],
+  tpl:r=>`${r.publics||MK('actions vers les publics, partenaires, nombre de personnes')}\n\nTarifs et accessibilité : ${r.tarifs||MK('tarifs et dispositifs d\'accessibilité')}.`},
+ ancrage:{titre:'Ancrage territorial et partenaires',min:400,oblig:1,aide:'Chaque partenaire avec son statut (confirmé, sollicité, en discussion) et son apport précis.',crit:'Un projet soutenu et inscrit dans son territoire.',qs:[['partenaires','Partenaires : acquis par écrit, sollicités, en discussion'],['territoire','Communes, lieux, acteurs locaux']],
+  tpl:r=>`Partenaires : ${r.partenaires||MK('partenaires, statut et apport')}.\n\nSur le territoire, le projet s'appuie sur ${r.territoire||MK('communes, lieux, acteurs locaux')}.`},
+ transversaux:{titre:'Critères transversaux',min:400,aide:'Pour chaque critère : ce qui est fait, ce qui est mesuré, ce qui est prévu, avec une date.',crit:'Écologie, égalité, prévention des VHSS, droits culturels, accessibilité, éducation artistique.',qs:[['transversaux','Ce qui est déjà fait (écologie, égalité, VHSS, accessibilité…)'],['prevu','Ce qui est prévu, avec une date']],
+  tpl:r=>`Ce qui est déjà fait : ${r.transversaux||MK('actions déjà menées, avec chiffres')}.\n\nCe qui est prévu : ${r.prevu||MK('engagements datés')}.`},
+ calendrier:{titre:'Calendrier jusqu\'au bilan',min:300,oblig:1,aide:'De la préparation au bilan et à la remise des justificatifs.',crit:'Un calendrier réaliste et complet.',qs:[['etapes','Étapes datées, de la préparation au bilan']],
+  tpl:r=>`Calendrier : ${r.etapes||MK('étapes datées jusqu\'au bilan')}.`},
+ indicateurs:{titre:'Indicateurs et suivi',min:300,aide:'Ce qui sera mesuré : valeur de départ, cible, mode de collecte.',crit:'Une structure qui sait où elle en est.',qs:[['indic','Indicateurs : départ, cible, mode de collecte']],
+  tpl:r=>`Nous suivrons les indicateurs suivants : ${r.indic||MK('indicateur, valeur de départ, cible, mode de collecte')}.`},
+ demande:{titre:'Ce que nous demandons',min:300,oblig:1,aide:'Relier l\'aide aux actions qu\'elle finance. « Sans ce soutien… »',crit:'Un montant justifié et relié aux actions.',qs:[['usage','Ce que l\'aide finance précisément'],['sans','Ce qui ne se ferait pas sans elle']],
+  tpl:(r,d,b)=>`Nous sollicitons ${b.aide?eur(b.aide):MK('montant demandé')}, soit ${b.ch?pct(b.aide,b.ch)+' %':MK('part')} du budget. Cette aide financera ${r.usage||MK('ce que l\'aide finance')}. Sans ce soutien, ${r.sans||MK('ce qui ne se ferait pas')}.`}
+};
+// Phrases : une réponse déjà rédigée (phrase complète) est reprise telle quelle ; sinon elle est insérée dans la phrase type.
+const phr=v=>v&&/^[A-ZÀ-ÝÉÈ«"]/.test(v.trim())&&/[.!?»"]$/.test(v.trim());
+const P=(intro,v,mk,fin='.')=>v?(phr(v)?v.trim():intro+v.trim().replace(/[.\s]+$/,'')+fin):intro+MK(mk)+fin;
+SECS.resume.tpl=(r,d,b)=>[P('',r.quoi,'le projet en une phrase'),P('Il se déroule ',r.dates,'lieux et dates'),P('Il s\'adresse à ',r.publics,'publics et nombre de personnes')].join(' ')+`\n\nNous sollicitons ${b.aide?eur(b.aide):MK('montant demandé')} sur un budget total de ${b.ch?eur(b.ch):MK('budget total')}. `+P('Ce soutien permettra ',r.sans,'ce que l\'aide permet');
+SECS.porteur.tpl=r=>`${r.nom||MK('nom de la structure')} est ${r.statut?r.statut.replace(/[.\s]+$/,''):MK('statut, année de création, licence')}.\n\n`+P('Son parcours se mesure en quelques chiffres : ',r.parcours,'dates jouées, éditions, publics, budget de l\'an dernier');
+SECS.projet.tpl=r=>P('',r.genese,'genèse : pourquoi ce projet, pourquoi maintenant, pourquoi vous')+'\n\n'+P('Ce projet répond à un besoin identifié : ',r.besoin,'constat chiffré et sourcé')+' '+P('Pour y répondre, nous nous fixons les objectifs suivants : ',r.objectifs,'objectifs mesurables et datés');
+SECS.intention.tpl=r=>P('',r.propos,'le propos')+'\n\n'+P('La forme : ',r.forme,'durée, nombre d\'interprètes, dispositif')+' '+P('',r.esthetique,'esthétique et choix concrets');
+SECS.programmation.tpl=r=>P('Calendrier des dates : ',r.dates,'dates et lieux, confirmés ou en option')+'\n\n'+P('',r.contenu,'contenu et format de chaque date');
+SECS.equipe.tpl=r=>P('Le projet réunit ',r.equipe,'qui fait quoi, statut et rémunération');
+SECS.moyens.tpl=r=>P('Moyens humains : ',r.humains,'personnes, temps consacré, bénévoles')+'\n\n'+P('Moyens techniques : ',r.techniques,'lieux, jauge, matériel, prestataires')+'\n\n'+P('Le budget s\'appuie sur ',r.chiffres,'devis, réalisé de l\'an dernier ou estimation')+' '+P('Au-delà du numéraire, le projet mobilise ',r.nature,'contributions en nature et leur valeur');
+SECS.publics.tpl=r=>P('',r.publics,'actions vers les publics, partenaires, nombre de personnes')+'\n\n'+P('Tarifs et accessibilité : ',r.tarifs,'tarifs et dispositifs d\'accessibilité');
+SECS.ancrage.tpl=r=>P('Partenaires : ',r.partenaires,'partenaires, statut et apport')+'\n\n'+P('Sur le territoire, le projet s\'appuie sur ',r.territoire,'communes, lieux, acteurs locaux');
+SECS.transversaux.tpl=r=>P('Ce qui est déjà fait : ',r.transversaux,'actions déjà menées, avec chiffres')+'\n\n'+P('Ce qui est prévu : ',r.prevu,'engagements datés');
+SECS.calendrier.tpl=r=>P('Calendrier : ',r.etapes,'étapes datées jusqu\'au bilan');
+SECS.indicateurs.tpl=r=>P('Nous suivrons les indicateurs suivants : ',r.indic,'indicateur, valeur de départ, cible, mode de collecte');
+SECS.demande.tpl=(r,d,b)=>`Nous sollicitons ${b.aide?eur(b.aide):MK('montant demandé')}, soit ${b.ch?pct(b.aide,b.ch)+' %':MK('part')} du budget. `+P('Cette aide financera ',r.usage,'ce que l\'aide finance')+' '+P('Sans ce soutien, ',r.sans,'ce qui ne se ferait pas');
+function makeGrille(fk){const F=FAM[fk];return F.ordre.map(id=>{const s=SECS[id];return {...s,id,crit:F.accent[id]||s.crit,min:F.court?Math.round(s.min*0.7):s.min};});}
 const G_REGION=[
- {id:'equipe',titre:'L\'équipe et son parcours',min:700,aide:'Qui porte le projet et ce que l\'équipe a déjà créé et diffusé.',crit:'Niveau de reconnaissance de l\'équipe (régional, national, international) et repérage de ses projets précédents. La Région ne soutient pas une première création : l\'équipe doit avoir déjà créé et diffusé un spectacle, avec au moins 3 représentations d\'une création antérieure dans les réseaux professionnels de la région ces 4 dernières années (1 pour une équipe émergente).',qs:[['nom','Nom de la compagnie ou de l\'ensemble'],['annee','Année de création'],['membres','Les artistes et leur rôle'],['parcours','Créations précédentes et où elles ont été jouées'],['reconnaissance','Soutiens, résidences ou labels déjà obtenus']]},
- {id:'projet',titre:'Le projet artistique',min:900,aide:'Le propos, la forme et ce qui rend ce projet singulier.',crit:'Projet artistiquement affirmé et singulier, dans les écritures et formes contemporaines. Place du projet dans la création régionale et nationale : recherche, partis pris, interprétation, collaborations, capacité de renouvellement.',qs:[['titre','Titre du spectacle'],['propos','De quoi parle-t-il, en une ou deux phrases ?'],['forme','Forme : durée, nombre d\'interprètes, jauge, public'],['demarche','Votre démarche : partis pris, écriture, collaborations']]},
- {id:'calendrier',titre:'Calendrier de création et diffusion',min:500,aide:'Résidences, première confirmée, représentations prévues.',crit:'Première représentation dans les 2 ans suivant le dépôt, confirmée par un contrat (cession, engagement direct ; coréalisation possible pour une équipe émergente). Diffusion prévisionnelle : au moins 4 représentations dont 2 en Occitanie pour une création (2 dont 1 pour une émergente), 6 dont 3 pour une reprise. Dynamique de diffusion sur 4 ans, en région et hors région, dans des lieux identifiés.',qs:[['residences','Résidences : lieux et dates'],['premiere','Première : date, lieu, type de contrat'],['dates','Représentations prévues, dont en Occitanie'],['diffusion','Perspectives de diffusion hors région']]},
- {id:'economie',titre:'Économie et partenaires',min:500,aide:'Qui coproduit, qui finance, comment l\'équipe est payée.',crit:'Partenariat confirmé avec un opérateur culturel professionnel en région (apport en production, hors valorisation). Budget réaliste au regard des créations précédentes et de la structure. Autres financeurs publics présents (Ville, Département, intercommunalité, État) et sociétés civiles (Adami, Spedidam, CNM). Rémunération de l\'équipe artistique et technique pendant les répétitions.',qs:[['coprod','Coproducteurs en région et leur apport'],['publics','Autres financeurs publics sollicités ou acquis'],['civiles','Sociétés civiles sollicitées (Adami, Spedidam, CNM…)'],['remuneration','Comment l\'équipe est rémunérée pendant les répétitions']]},
- {id:'publics',titre:'Publics et actions culturelles',min:400,aide:'Les rencontres avec les publics, la jeunesse, la communication.',crit:'Implication auprès des publics, en particulier la jeunesse ; actions artistiques et culturelles autour de la création ; moyens de diffusion et de communication.',qs:[['actions','Actions avec les publics autour du spectacle'],['jeunesse','Actions avec la jeunesse ou les scolaires'],['communication','Moyens de communication et de diffusion']]},
- {id:'engagements',titre:'Écoresponsabilité et égalité',min:300,aide:'Vos engagements concrets, la Région les regarde.',crit:'Dimension écoresponsable du projet (déplacements, décor, consommation). Égalité femmes-hommes dans l\'écriture, la mise en scène et la distribution.',qs:[['eco','Mesures écoresponsables concrètes'],['egalite','Répartition femmes-hommes : écriture, mise en scène, plateau']]},
- {id:'territoire',titre:'Ancrage en Occitanie',min:300,aide:'Où l\'équipe travaille et avec qui, dans la région.',crit:'Implantation territoriale de l\'équipe et contribution à un aménagement équilibré du territoire régional.',qs:[['lieux','Communes ou lieux de la région concernés'],['liens','Liens durables avec des lieux ou des habitants']]}
+ {id:'equipe',titre:'L\'équipe artistique',min:600,oblig:1,aide:'Qui porte le projet, depuis quand, avec quelles réalisations.',crit:'Les artistes et l\'équipe implantés en région.',qs:[['nom','Nom de la compagnie ou de l\'ensemble'],['annee','Année de création'],['membres','Les artistes et leur rôle'],['parcours','Deux ou trois réalisations marquantes']],
+  tpl:r=>`${r.nom||MK('nom de la compagnie')}, créée en ${r.annee||MK('année')}, réunit ${r.membres||MK('les artistes et leur rôle')}. L'équipe s'est fait connaître avec ${r.parcours||MK('deux ou trois réalisations')}.`},
+ {id:'projet',titre:'Le projet de création',min:800,oblig:1,aide:'Le propos, la forme, à qui il s\'adresse.',crit:'L\'exigence artistique et le public visé.',qs:[['titre','Titre du spectacle'],['propos','De quoi parle-t-il, en une ou deux phrases ?'],['forme','Forme : durée, nombre d\'interprètes, jauge'],['public','Pour quel public ?']],
+  tpl:r=>`« ${r.titre||MK('titre')} » ${r.propos||MK('le propos du spectacle')}. Le spectacle dure ${r.forme||MK('durée, interprètes, jauge')}. Il s'adresse ${r.public||MK('au public visé')}.`},
+ {id:'calendrier',titre:'Calendrier de création et de diffusion',min:400,oblig:1,aide:'Résidences, première, dates déjà confirmées.',crit:'La diffusion en région.',qs:[['residences','Résidences prévues : lieux et dates'],['premiere','Date et lieu de la première'],['dates','Dates de diffusion déjà confirmées']],
+  tpl:r=>`La création se déroule en résidence ${r.residences||MK('lieux et dates des résidences')}. La première aura lieu ${r.premiere||MK('date et lieu de la première')}. Dates de diffusion confirmées : ${r.dates||MK('dates confirmées')}.`},
+ {id:'partenaires',titre:'Partenaires de production',min:400,oblig:1,aide:'La Région demande des partenaires de production.',crit:'Au moins un partenaire de production.',qs:[['coprod','Coproducteurs et apports'],['accueil','Lieux qui accueillent en résidence'],['autres','Autres financements sollicités']],
+  tpl:r=>`Le projet est coproduit par ${r.coprod||MK('coproducteurs et apports')}. Il est accueilli en résidence par ${r.accueil||MK('lieux d\'accueil')}. D'autres financements sont sollicités auprès de ${r.autres||MK('autres financeurs')}.`},
+ {id:'territoire',titre:'Ancrage en Occitanie',min:400,oblig:1,aide:'Les actions menées avec les habitants et les lieux du territoire.',crit:'Le maillage du territoire régional.',qs:[['actions','Actions avec les publics ou les habitants'],['lieux','Communes ou lieux concernés']],
+  tpl:r=>`Autour de la création, l'équipe mène ${r.actions||MK('les actions avec les publics')}, à ${r.lieux||MK('communes ou lieux')}.`}
 ];
-const G_DEFAULT=[
- {id:'structure',titre:'Présentation de la structure',min:500,aide:'Qui vous êtes, depuis quand.',crit:'Présentation claire et factuelle de la structure porteuse.',qs:[['nom','Nom de la structure'],['annee','Année de création'],['activite','Votre activité en deux phrases']]},
- {id:'projet',titre:'Le projet',min:800,aide:'Ce que vous voulez faire avec cette aide.',crit:'Objectifs du projet, adéquation avec l\'objet de l\'aide.',qs:[['quoi','Le projet en deux phrases'],['pourquoi','Pourquoi maintenant ?']]},
- {id:'calendrier',titre:'Calendrier',min:300,aide:'Les grandes étapes et leurs dates.',crit:'Étapes datées et réalistes.',qs:[['etapes','Étapes et dates']]},
- {id:'partenaires',titre:'Partenaires et financements',min:300,aide:'Qui vous soutient déjà.',crit:'Partenaires engagés et diversité des financements.',qs:[['partenaires','Partenaires et apports']]}
-];
-const grille=d=>d.aide==='REG-054'?G_REGION:G_DEFAULT;
-const tplOf=(s,r)=>s.qs.map(([k,q])=>`${q} : ${r[k]?r[k].trim().replace(/([^.!?…])$/,'$1.'):MK(q.charAt(0).toLowerCase()+q.slice(1))}`).join('\n');
-const COND_REGION=[
- ['c1','L\'équipe a déjà créé et diffusé un spectacle (pas de première création).'],
- ['c2','Une création antérieure a fait 3 dates dans les réseaux professionnels de la région ces 4 dernières années (1 pour une équipe émergente).'],
- ['c3','La date de création est confirmée par un contrat : cession, engagement direct, ou coréalisation pour une équipe émergente.'],
- ['c4','Au moins 4 représentations sont prévues, dont 2 en Occitanie (2 dont 1 pour une équipe émergente).'],
- ['c5','Un partenaire de production en région est confirmé, avec un apport en production.'],
- ['c6','L\'équipe artistique et technique est rémunérée pendant les répétitions.'],
- ['c7','La structure n\'a pas reçu cette aide l\'an dernier.']];
-const condOf=d=>d.aide==='REG-054'?COND_REGION:[];
-const PIECES_REGION=['Statuts de la structure','RIB','Licence d\'entrepreneur de spectacles','Contrat confirmant la date de création (cession, engagement ou coréalisation)','Justificatifs de diffusion de la création précédente','Lettre d\'engagement du partenaire de production en région','Présentation du projet','Budget prévisionnel'];
-function seedDossier(){return {id:'d1',aide:'REG-054',titre:'Création 2027 · « Les Veilleurs »',statut:'en cours',maj:'2026-11-22',
+const grille=d=>d.aide==='REG-054'?G_REGION:makeGrille(famille(DB.aides.find(x=>x.id===d.aide)||{}));
+const groupes=G=>{const o=[];for(let i=0;i<G.length;i+=2)o.push(G.slice(i,i+2));return o;};
+
+/* Réponses : Ma structure < 8 questions < réponses de la section */
+function prefillD(d){const f=SF(),o={...prefill()};const lic=LICS.filter(([n])=>f['lic'+n+'_num']).map(([n,l])=>`${l.toLowerCase()} (n° ${f['lic'+n+'_num']})`);
+ if(f.forme||f.creation||lic.length)o.statut=[f.forme?f.forme.toLowerCase():'',f.creation?'créée en '+f.creation.slice(0,4):'',lic.length?'titulaire de la licence d\'entrepreneur de spectacles '+lic.join(', '):''].filter(Boolean).join(', ');
+ if(f.presentation)o.parcours=undefined;if(f.territoire)o.territoire=f.territoire;Object.keys(o).forEach(k=>o[k]==null&&delete o[k]);return o;}
+const reponses=(d,s)=>({...prefillD(d),...(d.q8||{}),...(d.rep[s.id]||{})});
+
+/* Budget */
+const TRAMES={creation:['Cachets de répétition (artistes)','Cachets de représentation','Charges sociales employeur','Mise en scène, direction artistique','Régie et création lumière, son','Décor, costumes, accessoires','Location de salle ou de matériel','Déplacements et hébergement','Communication','Administration de production'],
+ tournee:['Cachets de représentation (artistes)','Salaires des techniciens','Charges sociales employeur','Transport (véhicule, carburant, péages)','Hébergement et repas','Location de matériel, fret','Communication et diffusion','Administration de tournée'],
+ festival:['Cachets et contrats de cession (artistes)','Salaires techniciens et accueil','Charges sociales employeur','Location scène, son, lumière','Sécurité et secours','Hébergement et repas des artistes','Droits d\'auteur (Sacem)','Communication','Logistique (sanitaires, signalétique, tri)','Assurances'],
+ residence:['Cachets de résidence (artistes)','Charges sociales employeur','Hébergement et repas','Déplacements','Matériel et fournitures','Restitution publique'],
+ enregistrement:['Cachets des musiciens (séances)','Charges sociales employeur','Location du studio (jours)','Ingénieur du son (jours)','Mixage','Mastering','Fabrication (vinyles, CD)','Promotion, attaché·e de presse','Clip ou contenus vidéo'],
+ action:['Interventions artistiques (heures)','Charges sociales employeur','Coordination','Matériel pédagogique','Déplacements','Restitution'],
+ outil:['Développement (jours)','Design (jours)','Hébergement et maintenance','Coordination du projet','Tests avec les utilisateurs','Communication']};
+const NAT_T=['Bénévolat','Mise à disposition','Don en nature','Mécénat de compétences'];
+const RE_PUBLIC=/région|drac|cnm|départ|commune|ville|métropole|agglo|état\b|ministère|subvention|collectivit/i, RE_PROPRES=/propre|billet|vente|cession|buvette|adhésion|recette/i;
+const lineTot=x=>Math.round(cents(x.q)*cents(x.u)/100);
+function budgetTotals(d){const B=d.budget,ch=B.charges.reduce((s,x)=>s+lineTot(x),0),pr=B.produits.reduce((s,x)=>s+cents(x.m),0),aide=B.produits.filter(x=>x.aide).reduce((s,x)=>s+cents(x.m),0),
+ propres=B.produits.filter(x=>!x.aide&&RE_PROPRES.test(x.l)).reduce((s,x)=>s+cents(x.m),0),publics=B.produits.filter(x=>x.aide?famOf(d).pub:RE_PUBLIC.test(x.l)).reduce((s,x)=>s+cents(x.m),0),
+ conf=B.produits.filter(x=>x.s==='confirmé').reduce((s,x)=>s+cents(x.m),0),nat=(B.nature||[]).reduce((s,x)=>s+lineTot(x),0);
+ return {ch:ch/100,pr:pr/100,ecart:(pr-ch)/100,aide:aide/100,propres:propres/100,publics:publics/100,conf:conf/100,nat:nat/100};}
+
+/* Dossier exemple et nouveaux dossiers */
+function seedDossier(){return {id:'d1',aide:'REG-054',titre:'Création 2027 · « Les Veilleurs »',statut:'en cours',maj:'2026-11-22',cadre:{type:'aide',projet:'creation',echeance:'2026-11-30'},q8:{dates:'résidence au Théâtre partenaire du 3 au 14 mars 2027, première le 20 mars 2027 (confirmée)'},analyse:{},src:{},
  rep:{equipe:{nom:'La Compagnie Exemple',annee:'2016',membres:'quatre musiciennes et musiciens et une metteuse en scène'},projet:{titre:'Les Veilleurs',propos:'raconte une nuit de garde dans un phare, en musique et en chansons',forme:'1 h 10, avec quatre interprètes au plateau, pour une jauge de 300 places',public:'à tous, dès 10 ans'}},
  txt:{equipe:{t:'La Compagnie Exemple, créée en 2016, réunit quatre musiciennes et musiciens et une metteuse en scène. L\'équipe s\'est fait connaître avec [À COMPLÉTER : deux ou trois réalisations].',by:'Paratge, accepté par vous'},
       projet:{t:'« Les Veilleurs » raconte une nuit de garde dans un phare, en musique et en chansons. Le spectacle dure 1 h 10, avec quatre interprètes au plateau, pour une jauge de 300 places. Il s\'adresse à tous, dès 10 ans.\n\nPour mener cette création, nous sollicitons 8 000 € auprès de la Région Occitanie.',by:'vous'}},
- budget:{charges:[{l:'Cachets de répétition (4 artistes)',q:48,u:180},{l:'Charges sociales employeur',q:1,u:5200},{l:'Régisseur, création lumière',q:10,u:220},{l:'Création lumière (forfait)',q:1,u:2500},{l:'Décor et accessoires',q:1,u:1800},{l:'Déplacements en résidence',q:4,u:350},{l:'Communication',q:1,u:900},{l:'Administration de production',q:1,u:1500}],
+ budget:{tva:'',nature:[],charges:[{l:'Cachets de répétition (4 artistes)',q:48,u:180},{l:'Charges sociales employeur',q:1,u:5200},{l:'Régisseur, création lumière',q:10,u:220},{l:'Création lumière (forfait)',q:1,u:2500},{l:'Décor et accessoires',q:1,u:1800},{l:'Déplacements en résidence',q:4,u:350},{l:'Communication',q:1,u:900},{l:'Administration de production',q:1,u:1500}],
    produits:[{l:'Région Occitanie · aide demandée',m:9000,s:'sollicité',aide:true},{l:'Coproduction · Théâtre partenaire',m:6000,s:'confirmé'},{l:'Adami · aide au spectacle',m:5000,s:'sollicité'},{l:'Fonds propres de la compagnie',m:3000,s:'confirmé'}]},
- pieces:{'Statuts de la structure':'ok','RIB':'ok','Licence d\'entrepreneur de spectacles':'ok','Contrat confirmant la date de création (cession, engagement ou coréalisation)':'ok'},cond:{c1:'ok',c2:'ok',c3:'ok',c5:'ok',c6:'ok',c7:'ok'}};}
+ pieces:{'Statuts':'ok','RIB':'ok','Licence d\'entrepreneur de spectacles':'ok'}};}
+function norm(d){d.rep=d.rep||{};d.txt=d.txt||{};d.q8=d.q8||{};d.src=d.src||{};d.analyse=d.analyse||{};d.pieces=d.pieces||{};d.budget.nature=d.budget.nature||[];if(d.budget.tva==null)d.budget.tva='';if(d.id==='d1'&&!d.cadre)d.cadre={type:'aide',projet:'creation',echeance:'2026-11-30'};return d;}
 if(!S.dossiers||!S.dossiers.length){S.dossiers=[seedDossier()];}
+S.dossiers.forEach(norm);
 const getD=id=>S.dossiers.find(d=>d.id===id);
-function newDossier(aideId){const a=DB.aides.find(x=>x.id===aideId);if(!a)return 'd1';const ex=S.dossiers.find(d=>d.aide===aideId&&d.statut!=='déposé');if(ex)return ex.id;
+function newDossier(aideId){const a=DB.aides.find(x=>x.id===aideId);if(!a)return 'd1';const ex=S.dossiers.find(d=>d.aide===aideId&&!['déposé','accepté','refusé'].includes(d.statut));if(ex)return ex.id;
  const id='d'+(Math.max(0,...S.dossiers.map(d=>+d.id.slice(1)||0))+1);
- S.dossiers.push({id,aide:aideId,titre:'Nouveau dossier · '+a.programme.slice(0,40),statut:'en cours',maj:new Date().toISOString().slice(0,10),rep:{},txt:{},budget:{charges:[{l:'',q:1,u:0}],produits:[{l:orgName(a)+' · aide demandée',m:0,s:'sollicité',aide:true}]},pieces:{}});
+ S.dossiers.push(norm({id,aide:aideId,titre:'Nouveau dossier · '+a.programme.slice(0,40),statut:'brouillon',maj:new Date().toISOString().slice(0,10),rep:{},txt:{},budget:{tva:'',nature:[],charges:[{l:'',q:'',u:''}],produits:[{l:orgName(a)+' · aide demandée',m:0,s:'sollicité',aide:true}]},pieces:{}}));
  if(!S.suivies.includes(aideId))S.suivies.push(aideId);save();return id;}
-function piecesOf(d){const a=DB.aides.find(x=>x.id===d.aide)||{};
- const base=d.aide==='REG-054'?PIECES_REGION:(a.pieces_a_fournir||'').replace(/^.*?:\s*/,'').replace(/\)\.?$/,'').split(/[,;]\s*/).map(s=>s.trim()).filter(s=>s.length>2&&s.length<90).map(s=>s.charAt(0).toUpperCase()+s.slice(1));
- return base.map(l=>{const low=l.toLowerCase();const auto=low.includes('budget')?'budget':(low.includes('présentation')||low.includes('projet'))?'redaction':null;return {l,auto};});}
-function budgetTotals(d){const ch=d.budget.charges.reduce((s,x)=>s+Math.round(cents(x.q)*cents(x.u)/100),0),pr=d.budget.produits.reduce((s,x)=>s+cents(x.m),0),aide=d.budget.produits.filter(x=>x.aide).reduce((s,x)=>s+cents(x.m),0),propres=d.budget.produits.filter(x=>/propre/i.test(x.l)).reduce((s,x)=>s+cents(x.m),0),conf=d.budget.produits.filter(x=>x.s==='confirmé').reduce((s,x)=>s+cents(x.m),0);return {ch:ch/100,pr:pr/100,ecart:(pr-ch)/100,aide:aide/100,propres:propres/100,conf:conf/100};}
-function radarOf(d){const a=DB.aides.find(x=>x.id===d.aide)||{},out=[],G=grille(d),bt=budgetTotals(d);
- for(const s of G){const t=(d.txt[s.id]||{}).t||'';const n=(t.match(/\[À COMPLÉTER[^\]]*\]/g)||[]).length;
-  if(!t.trim())out.push({niv:'bloquant',txt:`La section « ${s.titre} » est vide.`,why:'Une section vide rend souvent le dossier irrecevable.',go:`redaction-${s.id}`});
-  else if(n)out.push({niv:'bloquant',txt:`« ${s.titre} » : ${n} élément${n>1?'s':''} à compléter.`,why:'Paratge a laissé une marque là où il lui manquait une information.',go:`redaction-${s.id}`});
-  else if(t.length<s.min)out.push({niv:'finition',txt:`« ${s.titre} » est un peu courte (${t.length} caractères).`,why:`Visez au moins ${s.min} caractères pour être convaincant.`,go:`redaction-${s.id}`});}
+// Pièces : on ne garde que ce qui ressemble à un document. Si la base renvoie à la fiche officielle, une ligne « à vérifier » + les pièces courantes.
+const RE_DOC=/budget|présentation|statut|\brib\b|licence|déclaration|attestation|lettres?|courriels?|contrat|feuille|comptes|bilan|rapport|devis|\bcv\b|kbis|sirene|document|fiche technique|dossier artistique|revue de presse/i;
+const RE_PAS_DOC=/listées|pièces demandées|pièces du pdf|dossier incomplet|pas plus de|solde du dossier|formulaire en ligne|^dossier complet sur/i;
+const RE_REF=/listées|pièces demandées|pièces du pdf|sur la fiche|rubrique|règlement/i;
+const COURANTES=[['Statuts',/statut/i],['RIB',/\brib\b/i],['Avis de situation SIRENE',/sirene|kbis/i],['Licence d\'entrepreneur de spectacles',/licence/i],['Budget prévisionnel',/budget/i],['Présentation du projet',/présentation/i]];
+const majus=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function piecesOf(d){const a=DB.aides.find(x=>x.id===d.aide)||{},t=(a.pieces_a_fournir||'').trim(),items=[];
+ const ajoute=s=>{s=s.replace(/\s+/g,' ').replace(/^[\s:+-]+|[\s.;,]+$/g,'').trim();if(s.length<3||RE_PAS_DOC.test(s)||!RE_DOC.test(s))return;if(/^budget$/i.test(s))s='Budget prévisionnel';if(!items.some(x=>x.toLowerCase()===s.toLowerCase()))items.push(majus(s));};
+ // 1. listes entre parenthèses : « (en général : a, b, c) » ou « (budget, présentation du projet…) »
+ const hors=t.replace(/\(([^)]*)\)/g,(m,inner,pos)=>{const gen=/^\s*en général\s*:/i.test(inner),parts=inner.replace(/^\s*en général\s*:\s*/i,'').split(/\s*[,;]\s*/).filter(Boolean);
+  const avant=t.slice(0,pos).split(/\.\s+/).pop();// une parenthèse est une liste si elle a plusieurs éléments, « en général : », ou si elle suit un renvoi à la fiche
+  if((gen||parts.length>1||RE_REF.test(avant))&&parts.every(p=>RE_DOC.test(p))){parts.forEach(ajoute);return '';}return m;});// sinon la parenthèse précise le document qui précède
+ // 2. le reste : phrases et éléments reliés par « + »
+ hors.split(/\.\s+|\s\+\s/).forEach(ajoute);
+ const out=items.map(l=>{const low=l.toLowerCase();return {l,auto:low.includes('budget')?'budget':low.includes('présentation')?'redaction':null};});
+ if(!out.length||RE_REF.test(t)){out.unshift({l:'Liste officielle des pièces : à vérifier sur la fiche du financeur',auto:'ref',url:a.url_conditions_pdf||a.url_officielle||''});
+  for(const [l,re] of COURANTES)if(!out.some(p=>re.test(p.l))){const low=l.toLowerCase();out.push({l,auto:low.includes('budget')?'budget':low.includes('présentation')?'redaction':null});}}
+ return out;}
+
+/* Radar : la checklist du lecteur, en règles fixes */
+const SUPERL=/\b(exceptionnel(le)?s?|unique?s?|incontournables?|excellence|majeure?s?|extraordinaires?|remarquables?|inoubliables?|magique?s?)\b/gi;
+const allText=d=>Object.values(d.txt).map(x=>x.t||'').join('\n');
+function radarOf(d){const a=DB.aides.find(x=>x.id===d.aide)||{},out=[],G=grille(d),bt=budgetTotals(d),F=famOf(d),f=SF();
+ for(const s of G){const t=(d.txt[s.id]||{}).t||'',go=`redaction-${s.id}`;const n=(t.match(/\[À COMPLÉTER[^\]]*\]/g)||[]).length;
+  if(!t.trim())out.push({niv:s.oblig?'bloquant':'couteux',txt:`La section « ${s.titre} » est vide.`,why:s.oblig?'Cette section ne doit jamais manquer : une section vide rend souvent le dossier irrecevable.':`Le critère « ${s.crit} » reste sans réponse.`,go});
+  else if(n)out.push({niv:'bloquant',txt:`« ${s.titre} » : ${n} élément${n>1?'s':''} à compléter.`,why:'Paratge a laissé une marque là où il lui manquait une information.',go});
+  else if(t.length<s.min)out.push({niv:'finition',txt:`« ${s.titre} » est un peu courte (${t.length} caractères).`,why:`Visez au moins ${s.min} caractères pour être convaincant.`,go});
+  const sup=[...new Set((t.match(SUPERL)||[]).map(x=>x.toLowerCase()))];if(sup.length)out.push({niv:'finition',txt:`« ${s.titre} » emploie ${sup.map(x=>'« '+x+' »').join(', ')}.`,why:'Un lecteur lit les superlatifs comme une absence de preuve. Remplacez l\'adjectif par le fait qui le justifie.',go});}
  if(Math.abs(bt.ecart)>=0.005)out.push({niv:'bloquant',txt:`Le budget n'est pas équilibré : écart de ${eur(Math.abs(bt.ecart))}.`,why:`Charges ${eur(bt.ch)}, produits ${eur(bt.pr)}. Les deux totaux doivent être identiques au centime.`,go:'budget'});
  const plafond=Number(a.montant_max_eur)||0;if(plafond&&bt.aide>plafond)out.push({niv:'bloquant',txt:`L'aide demandée (${eur(bt.aide)}) dépasse le plafond de ${eur(plafond)}.`,why:'Le financeur ne peut pas accorder plus que son plafond.',go:'budget'});
- if(bt.ch>0&&bt.aide/bt.ch>0.5)out.push({niv:'couteux',txt:`L'aide demandée pèse ${Math.round(100*bt.aide/bt.ch)} % du budget.`,why:'Les financeurs regardent la diversité des financements. Au-delà de 50 %, le projet paraît fragile.',go:'budget'});
+ if(d.budget.produits.some(x=>x.aide&&x.s==='confirmé'))out.push({niv:'bloquant',txt:'L\'aide demandée est présentée comme confirmée.',why:'Elle n\'est pas encore accordée : indiquez « sollicité ». Ne présentez jamais comme acquise une aide non accordée.',go:'budget'});
+ const autresConf=d.budget.produits.filter(x=>!x.aide&&x.s==='confirmé'&&RE_PUBLIC.test(x.l));if(autresConf.length)out.push({niv:'couteux',txt:`${autresConf.length} subvention${autresConf.length>1?'s':''} marquée${autresConf.length>1?'s':''} « confirmé ».`,why:'Vérifiez que vous avez bien la notification écrite ; sinon, indiquez « sollicité ».',go:'budget'});
+ if(bt.ch>0&&bt.aide/bt.ch>0.5)out.push({niv:'couteux',txt:`L'aide demandée pèse ${pct(bt.aide,bt.ch)} % du budget.`,why:'Les financeurs regardent la diversité des financements. Au-delà de 50 %, le projet paraît fragile.',go:'budget'});
  if(bt.pr>0&&bt.conf===0)out.push({niv:'couteux',txt:'Aucune recette n\'est confirmée.',why:'Au moins un apport confirmé (coproduction, fonds propres) rassure le financeur.',go:'budget'});
- const amounts=new Set([...d.budget.charges.map(x=>Math.round(cents(x.q)*cents(x.u)/100)),...d.budget.produits.map(x=>cents(x.m)),cents(bt.ch),cents(bt.pr)]);
- for(const s of G){const t=(d.txt[s.id]||{}).t||'';for(const m of t.matchAll(/(\d[\d\s  .]*\d|\d)\s?€/g)){const v=cents(m[1].replace(/[\s  .]/g,''));if(!amounts.has(v))out.push({niv:'couteux',txt:`« ${s.titre} » cite ${m[0].trim()}, un montant absent du budget.`,why:`Le budget demande ${eur(bt.aide)} au financeur. Quand deux chiffres se contredisent, dites-moi lequel est juste.`,go:`redaction-${s.id}`});}}
- for(const [k,l] of condOf(d)){if((d.cond||{})[k]!=='ok')out.push({niv:'bloquant',txt:`Condition de la Région non confirmée : ${l.replace(/\.$/,'')}.`,why:'Sans elle, le dossier est irrecevable. Cochez-la dans l\'onglet Pièces quand c\'est le cas.',go:'pieces'});}
- if(d.aide==='REG-054'){const pub=d.budget.produits.some(x=>!x.aide&&/ville|commune|départ|depart|drac|état|etat|epci|communaut|agglo|métropole|metropole|intercommun/i.test(x.l));if(!pub)out.push({niv:'bloquant',txt:'Le budget ne montre pas d\'autre financeur public.',why:'La Région demande d\'autres financeurs publics : Ville, Département, intercommunalité ou État.',go:'budget'});
-  const ind=d.budget.charges.filter(x=>/administr|communic|frais g/i.test(x.l)).reduce((t,x)=>t+Math.round(cents(x.q)*cents(x.u)/100),0)/100;if(bt.ch>0&&ind/bt.ch>0.25)out.push({niv:'bloquant',txt:`Les frais de fonctionnement (administration, communication) font ${Math.round(100*ind/bt.ch)} % du budget.`,why:'La Région les plafonne à 25 % des dépenses retenues.',go:'budget'});}
- for(const p of piecesOf(d)){if(p.auto)continue;if(d.pieces[p.l]!=='ok')out.push({niv:'bloquant',txt:`Pièce manquante : ${p.l}.`,why:'Ajoutez-la dans l\'onglet Pièces.',go:'pieces'});}
+ if(bt.ch>0&&!d.budget.tva)out.push({niv:'couteux',txt:'Le budget ne dit pas s\'il est HT ou TTC.',why:'HT si la structure récupère la TVA, TTC sinon. Choisissez dans l\'onglet Budget.',go:'budget'});
+ const pay=d.budget.charges.filter(x=>lineTot(x)>0&&/cachet|salaire|rémunération|intermittent|musicien|technicien|artiste|régisseu|interprète/i.test(x.l));
+ if(pay.length&&!d.budget.charges.some(x=>lineTot(x)>0&&/charges sociales|cotisations|charges patronales|charges employeur/i.test(x.l)))out.push({niv:'couteux',txt:'Des salaires ou cachets, mais pas de ligne de charges sociales.',why:'Les charges patronales s\'inscrivent sur une ligne distincte. Sans elles, le coût réel de l\'emploi est sous-estimé.',go:'budget'});
+ if(bt.ch>0&&!d.budget.charges.some(x=>/imprévu/i.test(x.l)))out.push({niv:'finition',txt:'Pas de ligne « Imprévus ».',why:'Une marge de 3 à 5 % est une pratique attendue.',go:'budget'});
+ if((d.budget.nature||[]).some(x=>!x.l||!lineTot(x)))out.push({niv:'finition',txt:'Une contribution en nature n\'a pas de libellé ou de montant.',why:'Chaque contribution s\'écrit quantité × valeur, à montant égal en charges (86) et en produits (87).',go:'budget'});
+ const amounts=new Set([...d.budget.charges.map(lineTot),...d.budget.produits.map(x=>cents(x.m)),Math.round(bt.ch*100),Math.round(bt.pr*100),Math.round(bt.nat*100)]);
+ for(const s of G){const t=(d.txt[s.id]||{}).t||'';for(const m of t.matchAll(/(\d[\d\s  .]*\d|\d)\s?€/g)){const v=cents(m[1].replace(/[\s  .]/g,''));if(!amounts.has(v))out.push({niv:'couteux',txt:`« ${s.titre} » cite ${m[0].trim()}, un montant absent du budget.`,why:`Le budget demande ${eur(bt.aide)} au financeur. Quand deux chiffres se contredisent, dites-moi lequel est juste.`,go:`redaction-${s.id}`});}}
+ const tx=allText(d)+'\n'+(d.q8.transversaux||'')+'\n'+(f.vhss||'');
+ for(const k of F.transv){const [l,re]=TRANSV[k];if(!re.test(tx)&&!(k==='vhss'&&f.vhss))out.push({niv:'couteux',txt:`Critère attendu par ${({'DRAC':'la DRAC','Région':'la Région','CNM':'le CNM','Département ou commune':'la collectivité'})[F.nom]||'le financeur'} sans réponse : ${l}.`,why:'Dites ce qui est fait, ce qui est mesuré et ce qui est prévu, avec une date. Une action réelle vaut mieux qu\'une intention.',go:G.some(s=>s.id==='transversaux')?'redaction-transversaux':'questions'});}
+ if(F.pub&&!f.vhss&&!TRANSV.vhss[1].test(tx))out.push({niv:'bloquant',txt:'Aucun engagement de prévention des VHSS renseigné.',why:'Les aides publiques (ministère, CNM, de plus en plus de collectivités) sont conditionnées à ces engagements. Renseignez-les dans Ma structure.',go:'structure'});
+ if(F.pub&&f.forme==='Association loi 1901'&&!f.cer)out.push({niv:'bloquant',txt:'Contrat d\'engagement républicain non coché.',why:'Obligatoire pour toute association qui demande une subvention publique (loi du 24 août 2021). À cocher dans Ma structure.',go:'structure'});
+ for(const p of piecesOf(d)){if(p.auto)continue;if(!pieceOk(d,p))out.push({niv:'bloquant',txt:`Pièce manquante : ${p.l}.`,why:'Ajoutez-la dans l\'onglet Pièces ou dans Ma structure.',go:'pieces'});}
+ for(const x of licAlerts())out.push({niv:x.niv==='ko'?'bloquant':'couteux',txt:x.txt,why:x.niv==='ko'?'Une licence expirée peut rendre la demande irrecevable. Renouvelez-la sur la plateforme PLATESV.':'Pensez à la renouveler avant le dépôt ou avant les dates du projet.',go:'structure'});
  const n=days(a.prochaine_date_limite);if(n!=null&&n>=0&&n<=10)out.push({niv:'couteux',txt:`Il reste ${n} jour${n>1?'s':''} avant la date limite.`,why:'Gardez une journée pour le dépôt en ligne : les portails ralentissent souvent la veille.',go:'export'});
  return out;}
-function pctOf(d){const G=grille(d),bt=budgetTotals(d),a=DB.aides.find(x=>x.id===d.aide)||{},P=piecesOf(d).filter(p=>!p.auto),K=condOf(d);let tot=G.length+2+P.length+K.length,ok=0;for(const [k] of K)if((d.cond||{})[k]==='ok')ok++;
+function pctOf(d){const G=grille(d),bt=budgetTotals(d),a=DB.aides.find(x=>x.id===d.aide)||{},P=piecesOf(d).filter(p=>!p.auto);let tot=G.length+2+P.length,ok=0;
  for(const s of G){const t=(d.txt[s.id]||{}).t||'';if(t.trim()&&!/\[À COMPLÉTER/.test(t))ok++;}
- if(Math.abs(bt.ecart)<0.005&&bt.ch>0)ok++;const pl=Number(a.montant_max_eur)||0;if(!pl||bt.aide<=pl)ok++;for(const p of P)if(d.pieces[p.l]==='ok')ok++;return Math.round(100*ok/tot);}
+ if(Math.abs(bt.ecart)<0.005&&bt.ch>0)ok++;const pl=Number(a.montant_max_eur)||0;if(!pl||bt.aide<=pl)ok++;for(const p of P)if(pieceOk(d,p))ok++;return Math.round(100*ok/tot);}
 const radarIcon=`<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="none" stroke="#10243F" stroke-width="1.6"/><circle cx="11" cy="11" r="5.5" fill="none" stroke="#10243F" stroke-width="1.6"/><circle cx="11" cy="11" r="1.8" fill="#FF695B"/><path d="M11 11L18 4" stroke="#10243F" stroke-width="1.6"/></svg>`;
 const paratgeIcon=h=>gimic(C.nuit,h).replace('class="gimic"','class="gimic" style="transform:scaleY(-1)"');
 
-/* ---------- IA : le compte Claude de l'utilisateur ---------- */
-let AI=null,AI_OFF=false,AI_READY=false,PROPOSAL=null;
-(async()=>{try{if(window.claude&&claude.use)AI=await claude.use('sample');}catch(e){AI=null;}AI_READY=true;setTimeout(()=>{if(/^#dossier-/.test(location.hash)&&!PROPOSAL)render(true);},0);})();
-const aiOn=()=>!!AI&&!AI_OFF;
-const AI_STOP=new Set(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed']);
-function aiMsg(e){const c=e&&e.code;if(AI_STOP.has(c))return 'L\'IA n\'est pas autorisée ici. Paratge repasse en mode modèle à trous.';if(c==='rate_limited')return 'Trop de demandes pour le moment. Réessayez dans un instant.';if(c==='session_expired')return 'Reconnectez-vous à Claude, puis réessayez.';if(c==='refused')return 'L\'IA a refusé cette demande. Reformulez vos réponses.';if(c==='cancelled')return '';return 'L\'IA n\'a pas répondu. Réessayez.';}
-function paratgePrompt(d,s){const a=DB.aides.find(x=>x.id===d.aide)||{},G=grille(d),bt=budgetTotals(d),r=d.rep[s.id]||{},cur=(d.txt[s.id]||{}).t||'';
- const reps=s.qs.map(([k,q])=>`- ${q} : ${r[k]||'(pas de réponse)'}`).join('\n');
- const ctx=G.filter(x=>x.id!==s.id).map(x=>`- ${x.titre} : ${((d.txt[x.id]||{}).t||'(vide)').slice(0,700)}`).join('\n');
- return `Tu es Paratge, l'assistant de rédaction de Bòrd Sub, pour les dossiers de subvention du spectacle vivant en France.
-Rédige la section « ${s.titre} » du dossier « ${d.titre} », demandé à : ${orgName(a)}, ${a.programme||''}.
-Ce que le financeur regarde dans cette section : ${s.crit}
+/* Statut d'un dossier */
+const ST_D=[['brouillon','Brouillon'],['en cours','En cours'],['pret','Prêt à déposer'],['déposé','Déposé'],['accepté','Accepté'],['refusé','Refusé']];
+function statutEff(d){if(['déposé','accepté','refusé'].includes(d.statut))return d.statut;if(!radarOf(d).some(x=>x.niv==='bloquant'))return 'pret';return Object.values(d.txt).some(x=>(x.t||'').trim())||Object.values(d.q8||{}).some(Boolean)?'en cours':'brouillon';}
+function stPill(d){const s=statutEff(d),b=radarOf(d).filter(x=>x.niv==='bloquant').length;
+ if(s==='déposé')return '<span class="pillst sent">DÉPOSÉ</span>';if(s==='accepté')return '<span class="pillst ready">ACCEPTÉ</span>';if(s==='refusé')return '<span class="pillst block">REFUSÉ</span>';
+ return b?`<span class="pillst block">${b} BLOQUANT${b>1?'S':''}</span>`:'<span class="pillst ready">PRÊT À DÉPOSER</span>';}
+const echeance=d=>(d.cadre&&d.cadre.echeance)||(DB.aides.find(x=>x.id===d.aide)||{}).prochaine_date_limite||'';
 
-Règles :
-1. Français, « nous » pour la structure, ton professionnel et concret, sans superlatifs creux.
-2. N'invente aucun fait, nom, date, lieu, chiffre ni partenaire. Utilise seulement les réponses et le contexte ci-dessous.
-3. Si une information utile au financeur manque, écris à sa place une marque exactement de la forme [À COMPLÉTER : ce qui manque].
-4. Pour un montant, reprends seulement ceux du budget ci-dessous. Ne fais aucun calcul.
-5. Environ ${s.min} à ${s.min+500} caractères, en paragraphes. Pas de titre, pas de markdown, pas de liste à puces.
-6. Réponds uniquement par le texte de la section.
+/* Prompts préparés pour la future IA */
+const STYLE=`Règles de style (méthode dossiers-culture) :
+- Texte rédigé en paragraphes de 3 à 5 phrases, reliés par des liens logiques (c'est pourquoi, ainsi, en effet, dès lors, pour y répondre). Les listes sont réservées aux données.
+- Un chapô de deux phrases en tête de la section, qui en donne l'essentiel.
+- Verbes d'action (créer, produire, accueillir, diffuser, accompagner, rémunérer, mesurer…), pas de phrases nominales ni de « s'inscrit dans ».
+- Aucune envolée lyrique, sauf dans la note d'intention artistique, et même là compréhensible par un non-spécialiste.
+- Remplace chaque adjectif ou superlatif par le fait qui le justifie (qui, quoi, où, quand, combien).
+- Relie l'aide à l'action : « Le soutien de … permettra de … Sans ce soutien, … ».
+- Honnêteté sur les fragilités : nomme la limite et la réponse prévue.
+- Suis l'ordre et le vocabulaire de la grille du financeur.
+- Tu n'inventes jamais un chiffre, une date, un nom, un partenaire ni une citation : chaque manque reste marqué [À COMPLÉTER : …].`;
+function paratgePrompt(d,s){const a=DB.aides.find(x=>x.id===d.aide)||{},r=reponses(d,s),F=famOf(d),c=d.cadre||{};
+ return `Tu es Paratge, assistant de rédaction de dossiers de subvention pour le spectacle vivant et la musique.
+${STYLE}
 
-Réponses de la personne pour cette section :
-${reps}
-${cur.trim()?`\nTexte actuel de la section (garde ses faits, améliore la rédaction) :\n${cur.slice(0,3000)}\n`:''}
-Budget calculé par l'appli : charges ${eur(bt.ch)}, produits ${eur(bt.pr)}, aide demandée à ce financeur ${eur(bt.aide)}, recettes confirmées ${eur(bt.conf)}.
+# Cadrage
+Type : ${lab(TYPES_D,c.type)||'?'} · Projet : ${lab(PROJ_D,c.projet)||'?'} · Échéance : ${c.echeance||'?'}
+Famille du financeur : ${F.nom}. Ce qu'il regarde dans cette section : ${s.crit}
 
-Autres sections du dossier (contexte, ne pas recopier) :
-${ctx}`;}
-function relecturePrompt(d){const a=DB.aides.find(x=>x.id===d.aide)||{},G=grille(d),bt=budgetTotals(d);
- return `Tu es Radar, le relecteur de Bòrd Sub. Tu relis un dossier de subvention comme le ferait le service instructeur, et tu signales ce qui peut coûter des points. Tu ne réécris rien.
-Financeur : ${orgName(a)}, ${a.programme||''}.
-Grille et critères :
-${G.map(x=>`- ${x.titre} : ${x.crit}`).join('\n')}
+# La structure
+${contexteStructure(9000)}
 
-Dossier :
-${G.map(x=>`### ${x.titre}\n${((d.txt[x.id]||{}).t||'(vide)').slice(0,2500)}`).join('\n\n')}
+# Les 8 questions qui comptent
+${Q8.map(([k,q])=>`- ${q} ${d.q8[k]||'[pas de réponse]'}`).join('\n')}
 
-Budget calculé par l'appli : charges ${eur(bt.ch)}, produits ${eur(bt.pr)}, aide demandée ${eur(bt.aide)}.
+# L'aide
+${orgName(a)} · ${a.programme||''}
+${a.description||''}
+Conditions : ${a.conditions_cles||''}
 
-Ignore les sections vides et les marques [À COMPLÉTER], déjà signalées ailleurs. Cherche plutôt : critère du financeur non traité, affirmation vague sans preuve, contradiction entre sections, phrase confuse.
-Réponds uniquement par un tableau JSON de 6 objets au plus, du plus important au moins important :
-[{"niveau":"couteux" ou "finition","section":"titre exact de la section","remarque":"ce qui coince, en une phrase","conseil":"quoi faire, en une phrase"}]`;}
-const RELEC={};
+# Section à rédiger : ${s.titre}
+${s.aide}
+Réponses du porteur :
+${s.qs.map(([k,q])=>`- ${q} : ${r[k]||'[pas de réponse]'}`).join('\n')}`;}
+function relecturePrompt(d){const a=DB.aides.find(x=>x.id===d.aide)||{},bt=budgetTotals(d),G=grille(d),F=famOf(d);
+ return `Tu es Radar, relecteur de dossiers de subvention. Tu signales, tu ne modifies rien.
+Classe chaque problème en BLOQUANT (rend le dossier irrecevable ou entraîne un rejet probable), COÛTEUX (fait perdre des points) ou FINITION (style, coquilles).
+Pour chaque problème : où il se trouve, ce qui ne va pas, la correction proposée.
+Vérifie que chaque critère de la grille a une réponse identifiable. Signale les contradictions de chiffres (montants, dates, nombres) : quand deux chiffres se contredisent, demande lequel est juste plutôt que de choisir. Signale chaque affirmation sans preuve (adjectif, superlatif, intention sans action ni date).
+
+# La structure
+${contexteStructure(6000)}
+
+# L'aide (${F.nom})
+${orgName(a)} · ${a.programme||''} · plafond : ${a.montant_max_eur||'non précisé'}
+Critères transversaux attendus : ${F.transv.map(k=>TRANSV[k][0]).join(', ')||'aucun en particulier'}
+
+# Grille et texte du dossier
+${G.map(s=>`## ${s.titre} (le financeur regarde : ${s.crit})\n${(d.txt[s.id]||{}).t||'[vide]'}`).join('\n\n')}
+
+# Budget (calculé par l'appli, ${d.budget.tva||'HT/TTC non précisé'})
+Charges ${eur(bt.ch)} · Produits ${eur(bt.pr)} · Aide demandée ${eur(bt.aide)} · Contributions en nature ${eur(bt.nat)}
+${d.budget.produits.map(x=>`- ${x.l} : ${eur(cents(x.m)/100)} (${x.s})`).join('\n')}`;}
+function analysePrompt(d,textes){const G=grille(d);
+ return `Tu analyses des documents fournis par un porteur de projet pour préremplir son dossier.
+Règle absolue : tu n'inventes rien. Tu ne réponds à une question que si un passage des documents y répond, et tu cites ce passage entre guillemets avec le nom du document. Sinon, laisse la réponse vide : elle deviendra [À COMPLÉTER].
+Réponds en JSON : { "q8": { clé: { "reponse": "...", "source": "document", "citation": "..." } }, "sections": { idSection: { clé: {…} } } }.
+
+# Questions
+${Q8.map(([k,q])=>`q8.${k} : ${q}`).join('\n')}
+${G.map(s=>s.qs.map(([k,q])=>`${s.id}.${k} : ${q}`).join('\n')).join('\n')}
+
+# Documents
+${textes.map(t=>`## ${t.nom}\n${t.texte.slice(0,8000)}`).join('\n\n')}`;}
+function ameliorerPrompt(d,s,t){return `Réécris ce texte de la section « ${s.titre} » d'un dossier de subvention.\n${STYLE}\nGarde tous les faits et toutes les marques [À COMPLÉTER : …] ; n'ajoute aucun fait.\n\nTexte :\n${t}`;}
+Object.assign(window,{paratgePrompt,relecturePrompt,analysePrompt,ameliorerPrompt});
+
+/* Analyse simple (sans IA) : repérage de phrases par mots-clés, rien d'inventé */
+const KW={quoi:/projet|spectacle|création|album|festival|concert|tournée/i,dates:/\b20\d\d\b|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|\b\d{1,2}\/\d{1,2}\b/i,publics:/public|spectateur|élève|habitant|jeunes?\b|familles?|scolaire/i,equipe:/musicien|artiste|comédien|metteu|régisseu|équipe|intermittent|salarié|interprète/i,partenaires:/partenaire|coproduct|soutien|accueilli|convention|mécène/i,chiffres:/devis|budget|réalisé|estimation/i,nature:/bénévol|mise à disposition|prêt|don en nature|en nature/i,transversaux:/écolog|égalit|parit|vhss|harcèlement|accessib|handicap|carbone|déchet/i,sans:/permettr|grâce à|sans (ce|votre) soutien/i,
+ genese:/origine|genèse|depuis \d|né d|constat/i,besoin:/besoin|manque|constat|carence/i,objectifs:/objectif|vise à|ambition/i,propos:/propos|raconte|thème|explore/i,forme:/durée|minutes|\d+ ?h\b|interprètes|jauge|plateau|dispositif/i,parcours:/dates jouées|éditions?|depuis|représentations|spectateurs/i,territoire:/commune|territoire|quartier|rural|départ/i,techniques:/salle|scène|matériel|jauge|lumière|son\b|technique/i,humains:/bénévol|salarié|personnes|équipe/i,tarifs:/tarif|gratuit|€ la place|billet/i,etapes:/étape|calendrier|résidence|première|bilan/i,indic:/indicateur|mesur|objectif chiffré|fréquentation/i,usage:/financer|permettra|servira/i,contenu:/programme|concert|atelier|représentation/i,esthetique:/esthétique|univers|esthétique|référence|inspir/i,membres:/musicien|artiste|interprète|metteu/i,residences:/résidence/i,premiere:/première/i,coprod:/coprodu/i,accueil:/accueil|résidence/i,autres:/sollicit|demandé/i,actions:/atelier|action|habitants|médiation/i,lieux:/commune|lieu|salle|théâtre/i,public:/public|dès \d+ ans|jeune/i};
+const phrases=t=>t.replace(/\s+/g,' ').split(/(?<=[.!?])\s+(?=[A-ZÀÂÉÈÊÎÔÛ«"])/).map(s=>s.trim()).filter(s=>s.length>=30&&s.length<=400);
+async function textesAnalyse(d){const A=d.analyse||{},out=[];if(A.intention&&A.intention.trim())out.push({nom:'votre texte d\'intention',texte:A.intention});
+ for(const k of ['fiche','presentation'])if(A[k]){const o=await IDB.get(A[k].id).catch(()=>null);if(o&&o.texte)out.push({nom:A[k].name,texte:o.texte});}
+ for(const id of A.res||[]){const r=STR().res.find(x=>x.id===id);if(r&&RES_TXT[id])out.push({nom:r.name,texte:RES_TXT[id]});}return out;}
+async function analyser(d){const T=await textesAnalyse(d),P=T.flatMap(t=>phrases(t.texte).map(p=>({p,nom:t.nom}))),used=new Set();let n=0;
+ const trouver=k=>{const re=KW[k];if(!re)return null;const hits=P.filter(x=>re.test(x.p)&&!used.has(x.p)).slice(0,2);if(!hits.length)return null;hits.forEach(h=>used.add(h.p));return {v:hits.map(h=>h.p).join(' '),src:hits[0].nom};};
+ for(const k of ['sans','partenaires','chiffres','nature','transversaux','publics','dates','equipe']){if(d.q8[k])continue;const r=trouver(k);if(r){d.q8[k]=r.v;d.src['q8.'+k]=r.src;n++;}}
+ for(const s of grille(d)){for(const [k] of s.qs){if(Q8.some(q=>q[0]===k))continue;const cur=(d.rep[s.id]||{})[k];if(cur||prefillD(d)[k])continue;const r=trouver(k);if(r){d.rep[s.id]=d.rep[s.id]||{};d.rep[s.id][k]=r.v;d.src[s.id+'.'+k]=r.src;n++;}}}
+ d.analyse.fait=new Date().toISOString();d.analyse.n=n;d.analyse.prompt=analysePrompt(d,T).length;save();return n;}
+
+/* Améliorer la rédaction (règles, sans IA) */
+function ameliorer(t){const notes=[];let v=t;
+ const sup=[...new Set((t.match(SUPERL)||[]).map(x=>x.toLowerCase()))];if(sup.length){notes.push(`Superlatifs remplacés par une marque : ${sup.join(', ')}. Dites le fait qui le justifie.`);v=v.replace(SUPERL,m=>MK(`le fait qui justifie « ${m} »`));}
+ if(/s'inscri(t|vent) dans|il y a|est un projet|consiste en/i.test(t))notes.push('Verbes d\'état (« s\'inscrit dans », « il y a », « consiste en ») : préférez un verbe d\'action (créer, accueillir, diffuser, rémunérer…).');
+ const P=t.split(/\n\s*\n/);const ph=P[0].split(/(?<=[.!?])\s+/).filter(Boolean);if(P.length>1&&ph.length>2)notes.push('Commencez par un chapô de deux phrases qui donne l\'essentiel de la section.');
+ const longues=t.split(/(?<=[.!?])\s+/).filter(x=>x.split(/\s+/).length>35);if(longues.length)notes.push(`${longues.length} phrase${longues.length>1?'s':''} de plus de 35 mots : coupez-les.`);
+ const trop=P.filter(p=>p.split(/(?<=[.!?])\s+/).filter(Boolean).length>6);if(trop.length)notes.push('Paragraphes de plus de 5 phrases : une idée par paragraphe.');
+ const nominales=t.split(/(?<=[.!?\n])\s+/).filter(x=>x.length>12&&!/\b(est|sont|a|ont|sera|seront|fait|font|\w+(e|ent|ons|ez|ait|aient|era|eront|ra|ront))\b/i.test(x));if(nominales.length)notes.push(`${nominales.length} phrase${nominales.length>1?'s':''} sans verbe conjugué (style fiche) : rédigez-les.`);
+ if(/\n\s*[-•*]/.test(t))notes.push('Des listes à puces : réservez-les aux données (dates, pièces, chiffres), rédigez le propos.');
+ return {v,notes};}
+
+/* ---------- Mon IA : chaque utilisateur connecte sa propre clé Claude (Anthropic) ---------- */
+// Appel direct du navigateur vers api.anthropic.com (fetch en flux, sans SDK : ce script n'est pas compilé).
+// La clé reste dans ce navigateur (localStorage si « se souvenir », sinon sessionStorage) et ne sert qu'à joindre Anthropic.
+const IA_MODELES=[['claude-opus-5-5','Claude Opus 5.5 (recommandé)'],['claude-sonnet-5-5','Claude Sonnet 5.5 (plus rapide, moins cher)'],['claude-haiku-5-5','Claude Haiku 5.5 (le moins cher)']];
+const IA={get(){try{const v=sessionStorage.getItem('bordsub:ia');if(v)return JSON.parse(v);}catch(e){}return store.get('ia',{cle:'',modele:'claude-opus-5-5',ok:false,garder:true});},
+ set(v){const garder=v.garder!==false;try{if(garder){localStorage.setItem('bordsub:ia',JSON.stringify(v));sessionStorage.removeItem('bordsub:ia');}else{sessionStorage.setItem('bordsub:ia',JSON.stringify(v));localStorage.removeItem('bordsub:ia');}}catch(e){}},
+ effacer(){try{localStorage.removeItem('bordsub:ia');sessionStorage.removeItem('bordsub:ia');}catch(e){}}};
+const iaOn=()=>{const c=IA.get();return !!(c.cle&&c.ok);};
+const iaNom=()=>(IA_MODELES.find(m=>m[0]===IA.get().modele)||IA_MODELES[0])[1].replace(/ \(.*\)$/,'');
+class ErreurIA extends Error{}
+const SYS_IA='Tu es un assistant de rédaction de dossiers de subvention pour le spectacle vivant et la musique, en France. Tu écris en français. Tu n\'inventes jamais un chiffre, une date, un nom, un partenaire ni une citation.';
+
+/* Panneau d'affichage en direct, avec bouton Arrêter */
+function panneauIA(titre){let p=document.getElementById('iaLive');if(!p){p=document.createElement('div');p.id='iaLive';p.setAttribute('role','status');document.body.appendChild(p);}
+ p.innerHTML=`<div class="ialive"><div class="ialh"><b>${esc(titre)}</b><span class="demo">${esc(iaNom())}</span><button class="btn btn-secondary sm" id="iaStop">Arrêter</button></div><div class="ialt" id="iaTxt"><span class="muted">L'IA réfléchit…</span></div></div>`;p.hidden=false;
+ const ctrl=new AbortController();document.getElementById('iaStop').addEventListener('click',()=>ctrl.abort());
+ let buf='';return {signal:ctrl.signal,ajoute(t){buf+=t;const el=document.getElementById('iaTxt');if(el){el.textContent=buf;el.scrollTop=el.scrollHeight;}},fermer(){p.hidden=true;p.innerHTML='';}};}
+
+async function appelIA(prompt,{system=SYS_IA,effort='medium',titre='L\'IA travaille',sansRepli=false,maxTokens=64000,silencieux=false}={}){
+ const c=IA.get();if(!c.cle)throw new ErreurIA('Aucune IA connectée. Ajoutez votre clé dans Ma structure, rubrique « Mon IA ».');
+ const repli=!sansRepli&&c.modele!=='claude-haiku-5-5';// repli automatique (serveur) si un filtre de sécurité refuse la demande
+ const body={model:c.modele,max_tokens:maxTokens,stream:true,thinking:{type:'adaptive'},output_config:{effort},system,messages:[{role:'user',content:prompt}]};if(repli)body.fallbacks='default';
+ const headers={'content-type':'application/json','x-api-key':c.cle,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};if(repli)headers['anthropic-beta']='server-side-fallback-2026-07-01';
+ const P=silencieux?{signal:undefined,ajoute(){},fermer(){}}:panneauIA(titre);
+ let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers,body:JSON.stringify(body),signal:P.signal});}
+ catch(e){P.fermer();if(e.name==='AbortError')throw new ErreurIA('Arrêté.');throw new ErreurIA('Impossible de joindre l\'IA : vérifiez votre connexion internet.');}
+ if(!r.ok){P.fermer();const j=await r.json().catch(()=>({})),msg=(j.error&&j.error.message)||'';
+  if(r.status===400&&repli&&/fallback|beta/i.test(msg)){console.warn('Repli automatique refusé par l\'API, nouvel essai sans lui :',msg);return appelIA(prompt,{system,effort,titre,sansRepli:true,maxTokens,silencieux});}
+  if(r.status===401)throw new ErreurIA('Clé refusée, vérifiez-la dans Mon IA.');
+  if(r.status===403)throw new ErreurIA('Cette clé n\'a pas accès à ce modèle. Choisissez-en un autre dans Mon IA.');
+  if(r.status===429)throw new ErreurIA('Trop de demandes, réessayez dans une minute.');
+  if(/credit|billing|balance/i.test(msg))throw new ErreurIA('Crédit insuffisant sur votre compte Anthropic.');
+  if(r.status>=500)throw new ErreurIA(`Le service de l'IA est surchargé (${r.status}). Réessayez dans quelques instants.`);
+  throw new ErreurIA(`Erreur de l'IA (${r.status})${msg?' : '+msg:'.'}`);}
+ // Lecture du flux (Server-Sent Events) : on affiche chaque morceau de texte au fil de l'eau
+ const rd=r.body.getReader(),dec=new TextDecoder();let reste='',texte='',stop=null,err=null;
+ try{for(;;){const {value,done}=await rd.read();if(done)break;reste+=dec.decode(value,{stream:true});const lignes=reste.split('\n');reste=lignes.pop();
+  for(const l of lignes){if(!l.startsWith('data:'))continue;let ev;try{ev=JSON.parse(l.slice(5));}catch(e){continue;}
+   if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){texte+=ev.delta.text;P.ajoute(ev.delta.text);}
+   else if(ev.type==='message_delta'&&ev.delta&&ev.delta.stop_reason)stop=ev.delta.stop_reason;
+   else if(ev.type==='error')err=(ev.error&&ev.error.message)||'erreur';}}}
+ catch(e){P.fermer();if(e.name==='AbortError'){if(texte.trim())return {texte:texte.trim(),arrete:true};throw new ErreurIA('Arrêté.');}throw new ErreurIA('La connexion avec l\'IA a été coupée. Réessayez.');}
+ P.fermer();
+ if(err)throw new ErreurIA('L\'IA a renvoyé une erreur : '+err);
+ if(stop==='refusal')throw new ErreurIA('L\'IA a refusé de répondre à cette demande.');
+ texte=texte.trim();if(!texte)throw new ErreurIA('L\'IA n\'a rien renvoyé. Réessayez.');
+ if(stop==='max_tokens')texte+='\n\n[Réponse coupée, relancez]';
+ return {texte};}
+async function testerIA(){const r=await appelIA('Réponds seulement : OK',{effort:'low',maxTokens:2000,silencieux:true});return r.texte;}
+
+/* Utilisations */
+async function paratgeIA(d,s){const r=await appelIA(paratgePrompt(d,s)+`\n\nRédige maintenant le texte de la section « ${s.titre} », prêt à coller dans le dossier. Réponds uniquement par le texte, sans titre ni commentaire. Chaque information manquante reste marquée [À COMPLÉTER : …]. Ne cite aucun montant qui ne figure pas dans les réponses ou le budget.`,{titre:`Paratge rédige « ${s.titre} »`});return r.texte;}
+async function ameliorerIA(d,s,t){const r=await appelIA(ameliorerPrompt(d,s,t)+'\n\nRéponds uniquement par le texte réécrit, sans commentaire.',{titre:`Réécriture de « ${s.titre} »`});return r.texte;}
+async function relectureIA(d){const r=await appelIA(relecturePrompt(d)+'\n\nPour le budget : signale les postes manquants ou les incohérences, sans jamais proposer de montant.\nRends ta relecture en trois parties titrées BLOQUANT, COÛTEUX, FINITION. Pour chaque point : où, quoi, la correction proposée. Sois bref et concret.',{effort:'high',titre:'Radar relit le dossier'});return r.texte;}
+// Analyse : on n'accepte une réponse que si sa citation se retrouve mot pour mot dans un des documents (rien d'inventé).
+const normTxt=s=>String(s||'').toLowerCase().replace(/[’']/g,"'").replace(/\s+/g,' ').trim();
+async function analyserIA(d){const T=await textesAnalyse(d);if(!T.length)return 0;
+ const r=await appelIA(analysePrompt(d,T)+'\n\nRéponds uniquement par l\'objet JSON, sans texte autour.',{titre:'Analyse de vos documents'});
+ const m=r.texte.match(/\{[\s\S]*\}/);let J;try{J=JSON.parse(m?m[0]:r.texte);}catch(e){throw new ErreurIA('La réponse de l\'IA n\'était pas lisible.');}
+ const sources=T.map(t=>({nom:t.nom,n:normTxt(t.texte)}));let n=0;
+ const valide=x=>{if(!x||!x.reponse||!x.citation)return null;const c=normTxt(x.citation);if(c.length<8)return null;const s=sources.find(s=>s.n.includes(c));return s?s.nom:null;};
+ for(const [k] of Q8){if(d.q8[k])continue;const x=(J.q8||{})[k],src=valide(x);if(src){d.q8[k]=String(x.reponse).trim();d.src['q8.'+k]=src;n++;}}
+ for(const s of grille(d)){const S_=(J.sections||{})[s.id]||{};for(const [k] of s.qs){if(Q8.some(q=>q[0]===k))continue;if((d.rep[s.id]||{})[k]||prefillD(d)[k])continue;const x=S_[k],src=valide(x);if(src){d.rep[s.id]=d.rep[s.id]||{};d.rep[s.id][k]=String(x.reponse).trim();d.src[s.id+'.'+k]=src;n++;}}}
+ d.analyse.fait=new Date().toISOString();d.analyse.n=n;d.analyse.ia=true;save();return n;}
+
+/* Bloc « Mon IA » (dans Ma structure) */
+function iaHTML(){const c=IA.get(),fin=c.cle?c.cle.slice(-4):'';
+ return `<details class="sbloc" data-sec="ia" ${OPEN.has('ia')?'open':''}><summary><span class="t">Mon IA</span>${c.cle&&c.ok?'<span class="licalert okia">IA CONNECTÉE</span>':c.cle?'<span class="licalert warn">À TESTER</span>':'<span class="cpt">mode sans IA</span>'}</summary><div class="sbody">
+ <p class="muted" style="margin:0">Paratge, l'analyse des documents, « Améliorer la rédaction » et la relecture Radar peuvent utiliser <b>votre propre compte Claude</b>. La clé se crée sur <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> (rubrique API Keys). La facturation de l'API est séparée de l'abonnement claude.ai : elle se paie à l'usage, sur votre compte Anthropic.</p>
+ <div class="sgrid"><label class="sfield">Clé API Anthropic<input id="ia-cle" type="password" autocomplete="off" spellcheck="false" placeholder="${fin?'•••• '+esc(fin)+' (collez une nouvelle clé pour la remplacer)':'sk-ant-…'}"></label>
+ <label class="sfield">Modèle<select id="ia-mod">${IA_MODELES.map(([k,l])=>`<option value="${k}" ${k===c.modele?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label class="sfield check"><input type="checkbox" id="ia-garder" ${c.garder!==false?'checked':''}>Se souvenir sur cet ordinateur</label></div>
+ <div class="acts2" style="justify-content:flex-start"><button class="btn btn-secondary sm" id="ia-save">Enregistrer</button><button class="btn btn-secondary sm" id="ia-test">Tester la connexion</button>${c.cle?'<button class="btn btn-secondary sm" id="ia-off">Effacer</button>':''}</div>
+ <div id="ia-msg" class="${c.cle&&c.ok?'ok':'muted'}" ${c.cle?'':'hidden'}>${c.cle?(c.ok?`Connectée : ${esc(iaNom())} · clé •••• ${esc(fin)}.`:`Clé •••• ${esc(fin)} enregistrée, pas encore testée.`):''}</div>
+ <p class="muted" style="margin:0;font-size:14px">Votre clé reste sur cet ordinateur et ne sert qu'à joindre Anthropic (api.anthropic.com), avec le texte nécessaire, au moment où vous demandez une rédaction, une analyse ou une relecture. Ne la partagez jamais. Sans « Se souvenir », elle est oubliée à la fermeture du navigateur.</p></div></details>`;}
+function bindIA(){const sv=document.getElementById('ia-save');if(!sv)return;const m=document.getElementById('ia-msg');
+ const lire=()=>{const c=IA.get(),nv=document.getElementById('ia-cle').value.trim();return {cle:nv||c.cle,modele:document.getElementById('ia-mod').value,garder:document.getElementById('ia-garder').checked,ok:nv?false:c.ok&&c.modele===document.getElementById('ia-mod').value};};
+ const dire=(t,cl)=>{m.hidden=false;m.className=cl;m.textContent=t;};
+ const verifier=v=>{if(!v.cle){dire('Collez d\'abord votre clé (elle commence par sk-ant-).','verdict ko');return false;}if(!/^sk-ant-/.test(v.cle)){dire('Cette clé ne ressemble pas à une clé Anthropic : elle doit commencer par sk-ant-.','verdict ko');return false;}return true;};
+ sv.addEventListener('click',()=>{const v=lire();if(!verifier(v))return;IA.set(v);OPEN.add('ia');render(true);});
+ document.getElementById('ia-test').addEventListener('click',async e=>{const v=lire();if(!verifier(v))return;IA.set(v);const b=e.target;b.disabled=true;b.textContent='Test en cours…';dire('Je contacte l\'IA…','muted');
+  try{await testerIA();IA.set({...v,ok:true});OPEN.add('ia');render(true);}catch(er){IA.set({...v,ok:false});dire(er.message,'verdict ko');b.disabled=false;b.textContent='Tester la connexion';}});
+ const o=document.getElementById('ia-off');if(o)o.addEventListener('click',()=>{if(!confirm('Effacer la clé de cet ordinateur ?'))return;IA.effacer();render(true);});}
+const iaBadge=()=>iaOn()?`<p class="iabadge on">IA connectée : ${esc(iaNom())}</p>`:'<p class="iabadge">Mode sans IA : je compose le texte à partir de vos réponses. <a href="#structure">Connecter mon IA →</a></p>';
+async function copier(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}a.remove();return ok;}}
+// Bouton occupé pendant un appel ; l'erreur s'affiche en clair
+async function occupe(btn,txt,fn){const old=btn.textContent;btn.disabled=true;btn.textContent=txt;try{return await fn();}catch(e){if(e.message!=='Arrêté.')alert(e instanceof ErreurIA?e.message:'Erreur : '+e.message);console.error(e);return null;}finally{btn.disabled=false;btn.textContent=old;}}
 
 /* ---------- Dossiers : vues ---------- */
-function stPill(d){const b=radarOf(d).filter(x=>x.niv==='bloquant').length;if(d.statut==='déposé')return '<span class="pillst sent">DÉPOSÉ</span>';return b?`<span class="pillst block">${b} BLOQUANT${b>1?'S':''}</span>`:'<span class="pillst ready">PRÊT À DÉPOSER</span>';}
+let FST='tous';
 function vDossiers(){
  const sv=S.suivies.map(id=>DB.aides.find(a=>a.id===id)).filter(a=>a&&statusOf(a).k!=='fermee');
+ const L=S.dossiers.map(d=>({d,s:statutEff(d)})),cnt=k=>L.filter(x=>x.s===k).length,mont=S.dossiers.reduce((t,d)=>t+budgetTotals(d).aide,0);
+ const ech=L.filter(x=>!['déposé','accepté','refusé'].includes(x.s)&&echeance(x.d)).sort((a,b)=>echeance(a.d).localeCompare(echeance(b.d)));
+ const shown=L.filter(x=>FST==='tous'||x.s===FST);
  return `<div class="filet"><i></i><i></i><i></i><i></i><i></i></div><div class="app">${side('dos')}<main class="main wrap" style="max-width:none">
- <div class="sechead" style="margin:0"><div><span class="demo">${S.dossiers.length} DOSSIER${S.dossiers.length>1?'S':''} · LE PREMIER EST UN EXEMPLE</span><h1>Mes dossiers</h1></div></div>
+ <div class="sechead" style="margin:0"><div><span class="demo">LE PREMIER DOSSIER EST UN EXEMPLE</span><h1>Mes dossiers</h1></div></div>
+ <div class="kpis"><div><small>DOSSIERS</small><b>${S.dossiers.length}</b></div><div><small>EN COURS</small><b>${cnt('en cours')+cnt('brouillon')}</b></div><div><small>PRÊTS À DÉPOSER</small><b>${cnt('pret')}</b></div><div><small>MONTANT DEMANDÉ</small><b>${eur(mont)}</b></div></div>
  <form class="newd" id="newd"><b>Monter un nouveau dossier pour</b><select id="newsel" aria-label="Aide">${sv.map(a=>`<option value="${a.id}">${esc(orgName(a))} · ${esc(a.programme.slice(0,60))}</option>`).join('')}</select><button class="btn btn-primary" type="submit">Commencer →</button></form>
- <div class="dgrid">${S.dossiers.map(d=>{const a=DB.aides.find(x=>x.id===d.aide)||{},st=statusOf(a),p=pctOf(d);return `<a class="dcard" href="#dossier-${d.id}-redaction"><div style="min-width:0;display:flex;flex-direction:column;gap:6px"><span class="org">${esc(orgName(a))}</span><b style="font-size:19px">${esc(d.titre)}</b><span class="muted" style="font-size:14px">${esc(a.programme||'')}</span><span>${stPill(d)}</span></div>
- <div class="jauge"><span class="demo">COMPLÉTUDE</span><b>${p} %</b><div class="bar"><i style="width:${p}%"></i></div></div><div class="cd" style="align-items:flex-start"><span class="demo">${a.prochaine_date_limite?'FERME LE '+fmtDate(a.prochaine_date_limite):'SANS DATE FIXE'}</span>${stHTML(st)}${barHTML(st)}</div></a>`;}).join('')}</div>
+ ${ech.length?`<div class="echs"><h2 class="sth" style="margin:0">Prochaines échéances</h2>${ech.slice(0,5).map(({d})=>{const e=echeance(d),n=days(e);return `<a class="echrow" href="#dossier-${d.id}-demarrage"><b class="mono">${fmtDate(e)}</b><span>${esc(d.titre)}</span>${n!=null&&n<0?'<span class="licalert ko">DÉPASSÉE</span>':n!=null&&n<=7?`<span class="licalert ko">URGENTE · ${n} J</span>`:`<span class="muted mono" style="font-size:13px">dans ${n} jours</span>`}</a>`;}).join('')}</div>`:''}
+ <div class="choices filt" role="group" aria-label="Filtrer par statut">${[['tous','Tous'],...ST_D].map(([k,l])=>`<button type="button" class="chip" data-fst="${k}" aria-pressed="${FST===k}">${l}${k==='tous'?'':` · ${cnt(k)}`}</button>`).join('')}</div>
+ <div class="dgrid">${shown.length?shown.map(({d})=>{const a=DB.aides.find(x=>x.id===d.aide)||{},st=statusOf(a),p=pctOf(d),e=echeance(d);return `<a class="dcard" href="#dossier-${d.id}-${d.cadre?'redaction':'demarrage'}"><div style="min-width:0;display:flex;flex-direction:column;gap:6px"><span class="org">${esc(orgName(a))}</span><b style="font-size:19px">${esc(d.titre)}</b><span class="muted" style="font-size:14px">${esc(a.programme||'')}</span><span>${stPill(d)}</span></div>
+ <div class="jauge"><span class="demo">COMPLÉTUDE</span><b>${p} %</b><div class="bar"><i style="width:${p}%"></i></div></div><div class="cd" style="align-items:flex-start"><span class="demo">${e?'ÉCHÉANCE '+fmtDate(e):'SANS DATE FIXE'}</span>${stHTML(st)}${barHTML(st)}</div></a>`;}).join(''):'<div class="empty">Aucun dossier avec ce statut.</div>'}</div>
  <button class="linkbtn" id="reset" style="align-self:flex-start;color:var(--sec);font-weight:500;font-size:14px">Remettre l'exemple à zéro</button></main></div>`;}
 function bindDossiers(){const f=document.getElementById('newd');if(f)f.addEventListener('submit',e=>{e.preventDefault();const v=f.querySelector('#newsel').value;if(v)location.hash='nouveau-'+v;});
+ document.querySelectorAll('[data-fst]').forEach(b=>b.addEventListener('click',()=>{FST=b.dataset.fst;render(true);}));
  const r=document.getElementById('reset');if(r)r.addEventListener('click',()=>{S.dossiers=[seedDossier(),...S.dossiers.filter(d=>d.id!=='d1')];save();render();});}
 
+/* Parcours pas à pas */
+function etapes(d){return [['demarrage','Démarrage'],['questions','Les 8 questions'],...groupes(grille(d)).map(g=>['redaction-'+g[0].id,g.map(s=>s.titre).join(' · ')]),['budget','Budget'],['pieces','Pièces'],['radar','Vérification'],['export','Export']];}
 function vDossier(id,tab,sec){
  const d=getD(id);if(!d)return `<div class="wrap"><p class="empty" style="margin-top:40px">Dossier introuvable. <a href="#dossiers">Mes dossiers</a></p></div>`;
- const a=DB.aides.find(x=>x.id===d.aide)||{},st=statusOf(a),p=pctOf(d),R=radarOf(d),nb=R.filter(x=>x.niv==='bloquant').length,bt=budgetTotals(d);
- const T=[['redaction','Rédaction',''],['budget','Budget',Math.abs(bt.ecart)<0.005&&bt.ch>0?'<span class="n ok">✓</span>':'<span class="n">!</span>'],['pieces','Pièces',''],['radar','Vérification',`<span class="n ${nb?'':'ok'}">${nb||'✓'}</span>`],['export','Export','']];
+ if(!d.cadre)tab='demarrage';
+ const a=DB.aides.find(x=>x.id===d.aide)||{},st=statusOf(a),p=pctOf(d),R=radarOf(d),nb=R.filter(x=>x.niv==='bloquant').length,bt=budgetTotals(d),G=grille(d),GR=groupes(G),F=famOf(d);
+ const grp=tab==='redaction'?(GR.find(g=>g.some(s=>s.id===sec))||GR[0]):null,cur=tab==='redaction'?'redaction-'+grp[0].id:tab,E=etapes(d),i=E.findIndex(x=>x[0]===cur);
+ const T=[['demarrage','Démarrage',''],['questions','8 questions',`<span class="n ${Q8.every(([k])=>d.q8[k])?'ok':''}">${Q8.filter(([k])=>d.q8[k]).length}/8</span>`],['redaction','Rédaction',''],['budget','Budget',Math.abs(bt.ecart)<0.005&&bt.ch>0?'<span class="n ok">✓</span>':'<span class="n">!</span>'],['pieces','Pièces',''],['radar','Vérification',`<span class="n ${nb?'':'ok'}">${nb||'✓'}</span>`],['export','Export','']];
  let body='';
- if(tab==='budget')body=tBudget(d);else if(tab==='pieces')body=tPieces(d);else if(tab==='radar')body=tRadar(d,R);else if(tab==='export')body=tExport(d,R);else body=tRedac(d,sec);
+ if(tab==='demarrage')body=tDemarrage(d);else if(tab==='questions')body=tQuestions(d);else if(tab==='budget')body=tBudget(d);else if(tab==='pieces')body=tPieces(d);else if(tab==='radar')body=tRadar(d,R);else if(tab==='export')body=tExport(d,R);else body=tRedac(d,grp);
+ const c=d.cadre||{},e=echeance(d);
  return `<div class="filet"><i></i><i></i><i></i><i></i><i></i></div><div class="app">${side('dos')}<main class="main wrap" style="max-width:none">
  <a href="#dossiers" class="muted" style="font-size:14px;text-decoration:none">← Mes dossiers</a>
- <div class="dhead"><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="org">${esc(orgName(a))} · ${esc(a.programme||'')}</span><h1>${esc(d.titre)}</h1></div>
+ <div class="dhead"><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="org">${esc(orgName(a))} · ${esc(a.programme||'')}</span><h1>${esc(d.titre)}</h1>
+ ${d.cadre?`<div class="cadre"><span>${esc(lab(TYPES_D,c.type))}</span><span>${esc(lab(PROJ_D,c.projet))}</span><span>${e?'Échéance '+fmtDate(e).toLowerCase():'Sans échéance'}</span><span>Grille ${d.aide==='REG-054'?'de la Région (détaillée)':esc(F.nom)}</span><a href="#dossier-${d.id}-demarrage">modifier</a></div>`:''}</div>
  <div class="dmeta"><div class="jauge" style="width:180px"><span class="demo">COMPLÉTUDE ${p} %</span><div class="bar"><i style="width:${p}%"></i></div></div><div class="cd" style="align-items:flex-start"><span class="demo">${a.prochaine_date_limite?'FERME LE '+fmtDate(a.prochaine_date_limite):'SANS DATE FIXE'}</span>${stHTML(st)}</div>${stPill(d)}</div></div>
- <nav class="tabs" aria-label="Étapes du dossier">${T.map(([k,l,n])=>`<a href="#dossier-${d.id}-${k}" class="${tab===k?'on':''}">${l}${n}</a>`).join('')}</nav>${body}</main></div>`;}
+ <nav class="tabs" aria-label="Étapes du dossier">${T.map(([k,l,n])=>`<a href="#dossier-${d.id}-${k}" class="${tab===k?'on':''}">${l}${n}</a>`).join('')}</nav>
+ <ol class="steps" aria-label="Parcours">${E.map(([k,l],j)=>`<li class="${j===i?'on':j<i?'done':''}"><a href="#dossier-${d.id}-${k}" title="${esc(l)}"><span>${j+1}</span><em>${esc(l)}</em></a></li>`).join('')}</ol>
+ <span class="demo">ÉTAPE ${i+1} SUR ${E.length} · ${esc(E[i][1]).toUpperCase()} · CHAQUE ÉTAPE S'ENREGISTRE TOUTE SEULE</span>
+ ${body}
+ ${tab==='demarrage'?'':`<div class="stepnav">${i>0?`<a class="btn btn-secondary" href="#dossier-${d.id}-${E[i-1][0]}">← Étape précédente</a>`:'<span></span>'}${i<E.length-1?`<a class="btn btn-secondary" href="#dossier-${d.id}-${E[i+1][0]}">Étape suivante →</a>`:''}</div>`}
+ </main></div>`;}
+
+function tDemarrage(d){const a=DB.aides.find(x=>x.id===d.aide)||{},c=d.cadre||{type:'aide',projet:devinerProjet(a),echeance:a.prochaine_date_limite||''},A=d.analyse||{},res=STR().res;
+ const fic=(k,l,desc)=>{const x=A[k];return `<div class="prow"><div style="min-width:0"><b>${l}</b><div class="muted" style="font-size:14px;overflow-wrap:anywhere">${x?`${esc(x.name)} · ${x.nbcar?'texte lu : '+x.nbcar.toLocaleString('fr-FR')+' caractères':'texte non lu'}`:desc}</div></div><span class="st ${x?'ouverte':'perm'}">${x?ICON.ouverte+'Ajouté':'Facultatif'}</span><span class="pacts"><label class="btn btn-secondary">${x?'Remplacer':'Choisir un fichier'}<input type="file" hidden accept=".pdf,.docx,.txt,.md" data-afile="${k}"></label></span></div>`;};
+ return `<div class="demar"><section class="card2"><h2>Cadrage</h2><p class="muted" style="margin:0">Trois questions pour choisir la bonne méthode et la bonne grille.</p>
+ <div class="sgrid"><label class="sfield">Type de dossier<select id="c-type">${TYPES_D.map(([k,l])=>`<option value="${k}" ${k===c.type?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label class="sfield">Projet concerné<select id="c-projet">${PROJ_D.map(([k,l])=>`<option value="${k}" ${k===c.projet?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label class="sfield">Échéance<input type="date" id="c-ech" value="${esc(c.echeance||'')}"></label>
+ <div class="sfield"><span>Grille utilisée</span><span class="muted" style="font-weight:400;min-height:46px;display:flex;align-items:center">${d.aide==='REG-054'?'Grille détaillée de la Région':esc(famOf(d).nom)+' · '+grille(d).length+' sections'}</span></div></div></section>
+ <section class="card2"><h2>Analyse <span class="muted" style="font-size:15px;font-weight:500">(facultatif)</span></h2><p class="muted" style="margin:0">Je lis vos textes et je préremplis les réponses que j'y trouve, en citant le document. Ce que je ne trouve pas reste vide et sera marqué [À COMPLÉTER]. Je n'invente rien.</p>
+ <label class="sfield wide">Votre texte d'intention<textarea id="a-int" rows="5" placeholder="En quelques lignes : ce que vous voulez faire, pour qui, où, quand, avec qui.">${esc(A.intention||'')}</textarea></label>
+ <div class="plist">${fic('fiche','Fiche ou règlement du financeur','Formulaire, critères, règlement : PDF, Word ou texte.')}${fic('presentation','Dossier de présentation existant','Un ancien dossier, une plaquette, un bilan.')}</div>
+ ${res.length?`<div class="sfield"><span>Documents de Ma structure à utiliser aussi</span>${res.map(r=>`<label class="sfield check"><input type="checkbox" data-ares="${r.id}" ${(A.res||[]).includes(r.id)?'checked':''}>${esc(r.name)}${r.usage?` <span class="muted" style="font-weight:400">· ${esc(r.usage)}</span>`:''}</label>`).join('')}</div>`:''}
+ ${A.fait?`<div class="ok">Dernière analyse : ${A.n} réponse${A.n>1?'s':''} préremplie${A.n>1?'s':''}, à vérifier (chaque réponse reprise indique son document).</div>`:''}
+ <div id="amsg" class="muted" hidden></div>
+ <div class="acts2"><button class="btn btn-secondary" id="a-skip">Continuer sans analyse</button><button class="btn btn-primary" id="a-go">Analyser et continuer →</button></div></section></div>`;}
+
+function srcHTML(d,key){return d.src[key]?`<small class="srcnote">Repris de « ${esc(d.src[key])} » : vérifiez.</small>`:'';}
+function tQuestions(d){const f=Q8.filter(([k])=>d.q8[k]).length;
+ return `<section class="card2"><h2>Les 8 questions qui comptent le plus</h2><p class="muted" style="margin:0">Répondez avec des faits : qui, quoi, où, quand, combien. Vos réponses alimentent toutes les sections du dossier. ${f} sur 8 répondues.</p>
+ <div class="q8">${Q8.map(([k,q],j)=>`<label class="sfield" for="q8-${k}"><span><span class="qn">${j+1}</span>${esc(q)}</span><textarea id="q8-${k}" data-q8="${k}" rows="3">${esc(d.q8[k]||'')}</textarea>${srcHTML(d,'q8.'+k)}</label>`).join('')}</div></section>`;}
 
 function hl(t){return esc(t).replace(/\[À COMPLÉTER[^\]]*\]/g,m=>`<span class="hlmark">${m}</span>`).replace(/\n/g,'<br>');}
-function tRedac(d,sec){
- const G=grille(d),s=G.find(x=>x.id===sec)||G[0],tx=d.txt[s.id]||{t:'',by:''},r=d.rep[s.id]||{},marks=(tx.t.match(/\[À COMPLÉTER[^\]]*\]/g)||[]);
- const P=PROPOSAL&&PROPOSAL.d===d.id&&PROPOSAL.s===s.id?PROPOSAL:null;
- return `<div class="redac"><nav class="secnav" aria-label="Sections">${G.map(x=>{const t=(d.txt[x.id]||{}).t||'';const c=!t.trim()?'':/\[À COMPLÉTER/.test(t)?'part':'ok';return `<a href="#dossier-${d.id}-redaction-${x.id}" class="${x.id===s.id?'on':''}"><span class="dotst ${c}"></span>${esc(x.titre)}</a>`;}).join('')}
- <span class="demo" style="padding:10px 12px">${d.aide==='REG-054'?'GRILLE ÉTABLIE D\'APRÈS LES CRITÈRES DE SÉLECTION DE LA RÉGION':'GRILLE GÉNÉRIQUE, À ADAPTER AU FINANCEUR'}</span></nav>
- <div class="editor"><h2>${esc(s.titre)}</h2><p class="muted" style="margin:0">${esc(s.aide)}</p>
- <textarea id="ed" aria-label="Texte de la section">${esc(tx.t)}</textarea>
- <div class="edfoot"><span><span id="cnt" class="mono">${tx.t.length}</span> caractères · visez ${s.min} et plus</span><span class="who">${tx.by?'ÉCRIT PAR : '+esc(tx.by).toUpperCase():''}</span></div>
- ${marks.length?`<div class="marks">${marks.map(m=>`<span class="mark">${esc(m.replace('[À COMPLÉTER : ','').replace(']',''))}</span>`).join('')}</div><p class="muted" style="margin:0;font-size:14px">Remplacez ces marques par l'information, ou répondez aux questions de Paratge.</p>`:''}</div>
+let PROPOSAL=null;
+function tRedac(d,grp){const b=budgetTotals(d);
+ return `<div class="secs">${grp.map(s=>{const tx=d.txt[s.id]||{t:'',by:''},r=reponses(d,s),marks=(tx.t.match(/\[À COMPLÉTER[^\]]*\]/g)||[]),P=PROPOSAL&&PROPOSAL.d===d.id&&PROPOSAL.s===s.id?PROPOSAL:null;
+ return `<div class="redac2" id="sec-${s.id}"><div class="editor"><h2>${esc(s.titre)}${s.oblig?' <span class="star" title="Ne doit jamais manquer">★</span>':''}</h2><p class="muted" style="margin:0">${esc(s.aide)}</p><p class="crit"><span class="demo">CE QUE LE FINANCEUR REGARDE</span>${esc(s.crit||'')}</p>
+ <textarea data-ed="${s.id}" aria-label="Texte de la section ${esc(s.titre)}">${esc(tx.t)}</textarea>
+ <div class="edfoot"><span><span data-cnt="${s.id}" class="mono">${tx.t.length}</span> caractères · visez ${s.min} et plus</span><span class="who">${tx.by?'ÉCRIT PAR : '+esc(tx.by).toUpperCase():''}</span></div>
+ ${marks.length?`<div class="marks">${marks.map(m=>`<span class="mark">${esc(m.replace('[À COMPLÉTER : ','').replace(']',''))}</span>`).join('')}</div>`:''}
+ ${tx.t.trim().length>=20?`<button class="btn btn-secondary sm" data-amel="${s.id}" style="align-self:flex-start">Améliorer la rédaction</button>`:''}
+ ${P&&P.kind==='style'?`<div class="proposal"><span class="demo">AMÉLIORER LA RÉDACTION</span>${P.notes.length?`<ul class="notes">${P.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<p style="margin:0">Rien à signaler selon les règles de style.</p>'}${P.t!==tx.t?`<div>${hl(P.t)}</div>`:''}<div class="acts">${P.t!==tx.t?`<button class="btn btn-secondary" data-acc="${s.id}">Appliquer</button>`:''}<button class="btn btn-secondary" data-ref="${s.id}">Ignorer</button></div><span class="demo">${P.ia?'RÉÉCRITURE PAR VOTRE IA, SELON LES RÈGLES DE STYLE. VÉRIFIEZ QUE RIEN N\'A ÉTÉ AJOUTÉ.':'SANS IA : CORRECTIONS PAR RÈGLES. CONNECTEZ VOTRE IA POUR UNE RÉÉCRITURE COMPLÈTE.'}</span></div>`:''}</div>
  <aside class="paratge"><div class="ph">${paratgeIcon(24)}<div><b>Paratge</b><div class="demo">L'ASSISTANT DE RÉDACTION</div></div></div>
- <p style="margin:0;font-size:14px" class="muted">Répondez avec des faits. Je rédige, vous décidez. Je n'invente rien : ce qui manque reste marqué.</p>
- ${s.qs.map(([k,q])=>`<label for="q-${k}">${esc(q)}<textarea id="q-${k}" data-q="${k}">${esc(r[k]||'')}</textarea></label>`).join('')}
- <button class="btn btn-secondary" id="gen" ${P&&P.loading?'disabled':''}>${(d.txt[s.id]||{}).t?'Proposer une nouvelle version':'Proposer un texte'}</button>
- ${P?`<div class="proposal"><span class="demo">${P.loading?'PARATGE RÉDIGE…':P.ai?'PROPOSITION DE PARATGE':'PROPOSITION DE PARATGE · MODÈLE À TROUS'}</span><div id="propt">${P.t?hl(P.t):'<span class="muted">Paratge lit vos réponses et la grille du financeur…</span>'}</div>${P.err?`<p class="aierr">${esc(P.err)}</p>`:''}<div class="acts">${P.loading?'<button class="btn btn-secondary" id="stop">Arrêter</button>':P.t?'<button class="btn btn-primary" id="acc">Accepter</button><button class="btn btn-secondary" id="mod">Modifier</button><button class="btn btn-secondary" id="ref">Refuser</button>':'<button class="btn btn-secondary" id="ref">Fermer</button>'}</div></div>`:''}
- <div class="aistate"><span class="aidot ${aiOn()?'on':''}"></span><span>${aiOn()?'IA connectée : votre compte Claude. Paratge rédige selon la grille du financeur.':AI_READY?'IA non connectée : Paratge assemble un modèle à trous avec vos réponses.':'Connexion à l\'IA…'}</span></div></aside></div>`;}
+ <p style="margin:0;font-size:14px" class="muted">Répondez avec des faits. Je rédige, vous décidez. Je n'invente rien : ce qui manque reste marqué.</p>${savoirHTML()}${iaBadge()}
+ ${s.qs.map(([k,q])=>{const q8=Q8.some(x=>x[0]===k);return `<label>${esc(q)}${q8?' <span class="demo">· 8 QUESTIONS</span>':''}<textarea data-q="${k}" data-s="${s.id}" ${q8?'data-isq8="1"':''}>${esc(r[k]||'')}</textarea>${srcHTML(d,(q8?'q8':s.id)+'.'+k)}</label>`;}).join('')}
+ <button class="btn btn-secondary" data-gen="${s.id}">${iaOn()?'Rédiger avec mon IA':'Proposer un texte'}</button>${iaOn()?'':`<button class="linkbtn" data-copy="${s.id}" style="font-size:14px;color:var(--prune);align-self:flex-start;padding:0">Copier la consigne pour une IA</button>`}
+ ${P&&P.kind==='paratge'?`<div class="proposal"><span class="demo">PROPOSITION DE PARATGE${P.ia?' · RÉDIGÉE PAR VOTRE IA':' · ASSEMBLÉE À PARTIR DE VOS RÉPONSES'}</span><div>${hl(P.t)}</div><div class="acts"><button class="btn btn-primary" data-acc="${s.id}">Accepter</button><button class="btn btn-secondary" data-mod="${s.id}">Modifier</button><button class="btn btn-secondary" data-ref="${s.id}">Refuser</button></div></div>`:''}
+ </aside></div>`;}).join('')}</div>`;}
 
-function tBudget(d){const bt=budgetTotals(d),a=DB.aides.find(x=>x.id===d.aide)||{},pl=Number(a.montant_max_eur)||0,ok=Math.abs(bt.ecart)<0.005&&bt.ch>0;
+function tBudget(d){const bt=budgetTotals(d),a=DB.aides.find(x=>x.id===d.aide)||{},pl=Number(a.montant_max_eur)||0,ok=Math.abs(bt.ecart)<0.005&&bt.ch>0,B=d.budget,vide=!B.charges.some(x=>x.l||lineTot(x)),pj=(d.cadre||{}).projet||'creation',hasImp=B.charges.some(x=>/imprévu/i.test(x.l));
+ const tv=B.tva?` ${B.tva}`:'';
  return `<div class="budget"><div style="display:flex;flex-direction:column;gap:14px;min-width:0">
- <h2 style="font-size:22px">Charges</h2><div class="btable"><table><thead><tr><th style="width:44%">POSTE</th><th>QUANTITÉ</th><th>COÛT UNITAIRE</th><th style="text-align:right">TOTAL</th><th></th></tr></thead><tbody>
- ${d.budget.charges.map((x,i)=>`<tr><td><input data-c="${i}" data-f="l" value="${esc(x.l)}" placeholder="Ex. cachets de répétition" aria-label="Poste"></td><td><input class="num" data-c="${i}" data-f="q" inputmode="decimal" value="${esc(x.q)}" aria-label="Quantité"></td><td><input class="num" data-c="${i}" data-f="u" inputmode="decimal" value="${esc(x.u)}" aria-label="Coût unitaire"></td><td class="tot">${eur(Math.round(cents(x.q)*cents(x.u)/100)/100)}</td><td><button class="del" data-delc="${i}" aria-label="Supprimer la ligne">×</button></td></tr>`).join('')}
- </tbody><tfoot><tr><td colspan="3">TOTAL DES CHARGES</td><td style="text-align:right">${eur(bt.ch)}</td><td></td></tr></tfoot></table></div><button class="addl" id="addc">+ Ajouter une charge</button>
- <h2 style="font-size:22px;margin-top:10px">Produits</h2><div class="btable"><table><thead><tr><th style="width:50%">FINANCEUR OU RECETTE</th><th>STATUT</th><th style="text-align:right">MONTANT</th><th></th></tr></thead><tbody>
- ${d.budget.produits.map((x,i)=>`<tr class="${x.aide?'aide':''}"><td><input data-p="${i}" data-f="l" value="${esc(x.l)}" aria-label="Financeur"></td><td><select data-p="${i}" data-f="s" aria-label="Statut">${['confirmé','sollicité','escompté'].map(o=>`<option ${o===x.s?'selected':''}>${o}</option>`).join('')}</select></td><td><input class="num" data-p="${i}" data-f="m" inputmode="decimal" value="${esc(x.m)}" aria-label="Montant"></td><td>${x.aide?'':`<button class="del" data-delp="${i}" aria-label="Supprimer la ligne">×</button>`}</td></tr>`).join('')}
- </tbody><tfoot><tr><td colspan="2">TOTAL DES PRODUITS</td><td style="text-align:right">${eur(bt.pr)}</td><td></td></tr></tfoot></table></div><button class="addl" id="addp">+ Ajouter un produit</button></div>
+ ${vide?`<div class="trame"><b>Partir d'une trame de postes · ${esc(lab(PROJ_D,pj))}</b><span class="muted" style="font-size:14px">Je pose les postes habituels de ce type de projet, vides : vous remplissez quantité et prix. Aucun montant n'est inventé.</span><button class="btn btn-secondary sm" id="trame">Poser la trame</button></div>`:''}
+ <h2 style="font-size:22px">Charges${tv}</h2><div class="btable"><table><thead><tr><th style="width:44%">POSTE</th><th>QUANTITÉ</th><th>COÛT UNITAIRE</th><th style="text-align:right">TOTAL</th><th></th></tr></thead><tbody>
+ ${B.charges.map((x,i)=>`<tr><td><input data-c="${i}" data-f="l" value="${esc(x.l)}" placeholder="Ex. cachets de répétition" aria-label="Poste"></td><td><input class="num" data-c="${i}" data-f="q" inputmode="decimal" value="${esc(x.q)}" aria-label="Quantité"></td><td><input class="num" data-c="${i}" data-f="u" inputmode="decimal" value="${esc(x.u)}" aria-label="Coût unitaire"></td><td class="tot">${eur(lineTot(x)/100)}</td><td><button class="del" data-delc="${i}" aria-label="Supprimer la ligne">×</button></td></tr>`).join('')}
+ </tbody><tfoot><tr><td colspan="3">TOTAL DES CHARGES</td><td style="text-align:right">${eur(bt.ch)}</td><td></td></tr>${bt.nat?`<tr class="nat"><td colspan="3">Contributions volontaires en nature (86)</td><td style="text-align:right">${eur(bt.nat)}</td><td></td></tr>`:''}</tfoot></table></div>
+ <div class="addrow"><button class="addl" id="addc">+ Ajouter une charge</button>${!hasImp&&bt.ch>0?`<button class="addl" id="addimp">+ Ligne « Imprévus » (4 % = ${eur(Math.round(bt.ch*4)/100)})</button>`:''}</div>
+ <h2 style="font-size:22px;margin-top:10px">Produits${tv}</h2><div class="btable"><table><thead><tr><th style="width:50%">FINANCEUR OU RECETTE</th><th>STATUT</th><th style="text-align:right">MONTANT</th><th></th></tr></thead><tbody>
+ ${B.produits.map((x,i)=>`<tr class="${x.aide?'aide':''}"><td><input data-p="${i}" data-f="l" value="${esc(x.l)}" aria-label="Financeur"></td><td><select data-p="${i}" data-f="s" aria-label="Statut">${['confirmé','sollicité','escompté'].map(o=>`<option ${o===x.s?'selected':''}>${o}</option>`).join('')}</select></td><td><input class="num" data-p="${i}" data-f="m" inputmode="decimal" value="${esc(x.m)}" aria-label="Montant"></td><td>${x.aide?'':`<button class="del" data-delp="${i}" aria-label="Supprimer la ligne">×</button>`}</td></tr>`).join('')}
+ </tbody><tfoot><tr><td colspan="2">TOTAL DES PRODUITS</td><td style="text-align:right">${eur(bt.pr)}</td><td></td></tr>${bt.nat?`<tr class="nat"><td colspan="2">Contributions volontaires en nature (87)</td><td style="text-align:right">${eur(bt.nat)}</td><td></td></tr>`:''}</tfoot></table></div><button class="addl" id="addp">+ Ajouter un produit</button>
+ <h2 style="font-size:22px;margin-top:10px">Contributions volontaires en nature</h2><p class="muted" style="margin:0;font-size:14px">Bénévolat (heures × taux horaire retenu), mises à disposition, dons, mécénat de compétences. Inscrites pour le même montant en charges (86) et en produits (87), sous le total en numéraire.</p>
+ <div class="btable"><table><thead><tr><th style="width:36%">CONTRIBUTION</th><th>TYPE</th><th>QUANTITÉ</th><th>VALEUR UNITAIRE</th><th style="text-align:right">TOTAL</th><th></th></tr></thead><tbody>
+ ${B.nature.map((x,i)=>`<tr><td><input data-n="${i}" data-f="l" value="${esc(x.l)}" placeholder="Ex. bénévoles à l'accueil (heures)" aria-label="Contribution"></td><td><select data-n="${i}" data-f="t" aria-label="Type">${NAT_T.map(o=>`<option ${o===x.t?'selected':''}>${o}</option>`).join('')}</select></td><td><input class="num" data-n="${i}" data-f="q" inputmode="decimal" value="${esc(x.q)}" aria-label="Quantité"></td><td><input class="num" data-n="${i}" data-f="u" inputmode="decimal" value="${esc(x.u)}" aria-label="Valeur unitaire"></td><td class="tot">${eur(lineTot(x)/100)}</td><td><button class="del" data-deln="${i}" aria-label="Supprimer la ligne">×</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">Aucune contribution en nature pour l\'instant.</td></tr>'}
+ </tbody></table></div><button class="addl" id="addn">+ Ajouter une contribution en nature</button></div>
  <aside class="bsum"><div style="display:flex;gap:10px;align-items:center">${paratgeIcon(22)}<b style="font-family:var(--f-display);font-weight:800;font-stretch:112%;letter-spacing:-.04em;font-size:20px">Équilibre</b></div>
+ <label class="sfield">Montants<select id="tva"><option value="" ${!B.tva?'selected':''}>HT ou TTC ? À préciser</option><option value="HT" ${B.tva==='HT'?'selected':''}>HT (la structure récupère la TVA)</option><option value="TTC" ${B.tva==='TTC'?'selected':''}>TTC (la structure ne récupère pas la TVA)</option></select></label>
  <div class="row"><span>Total des charges</span><b>${eur(bt.ch)}</b></div><div class="row"><span>Total des produits</span><b>${eur(bt.pr)}</b></div>
  <div class="verdict ${ok?'ok':'ko'}">${ok?'Budget équilibré au centime.':bt.ch===0?'Saisissez vos charges.':`Écart de ${eur(Math.abs(bt.ecart))} : il manque ${bt.ecart<0?'des produits':'des charges'}.`}</div>
- <hr style="border:0;border-top:1px solid var(--rule);width:100%"><div class="row"><span>Aide demandée</span><b>${eur(bt.aide)}</b></div>
- <div class="row"><span>Part dans le budget</span><b>${bt.ch?Math.round(100*bt.aide/bt.ch):0} %</b></div>
+ <hr style="border:0;border-top:1px solid var(--rule);width:100%"><span class="demo">CHIFFRES CLÉS</span>
+ <div class="row"><span>Budget total</span><b>${eur(bt.ch)}</b></div>
+ <div class="row"><span>Ressources propres</span><b>${pct(bt.propres,bt.pr)} %</b></div>
+ <div class="row"><span>Fonds publics</span><b>${pct(bt.publics,bt.pr)} %</b></div>
+ <div class="row"><span>Aide demandée</span><b>${eur(bt.aide)} · ${pct(bt.aide,bt.ch)} %</b></div>
  ${pl?`<div class="row"><span>Plafond du dispositif</span><b>${eur(pl)}</b></div>${bt.aide>pl?'<div class="verdict ko">Au-dessus du plafond.</div>':''}`:''}
  <div class="row"><span>Recettes confirmées</span><b>${eur(bt.conf)}</b></div>
+ ${bt.nat?`<div class="row"><span>Avec les contributions en nature</span><b>${eur(bt.ch+bt.nat)}</b></div>`:''}
  <p class="demo" style="margin:0">TOUS LES TOTAUX SONT CALCULÉS PAR L'APPLI, JAMAIS DE TÊTE PAR L'IA.</p></aside></div>`;}
 
 function tPieces(d){const P=piecesOf(d),bt=budgetTotals(d),G=grille(d),redOk=G.every(s=>{const t=(d.txt[s.id]||{}).t||'';return t.trim()&&!/\[À COMPLÉTER/.test(t);});
- const K=condOf(d),cd=d.cond||{};
- const condH=K.length?`<h2 style="font-size:22px">Conditions de la Région</h2><p class="muted" style="margin:0">Cochez chaque condition remplie. Il faut toutes les remplir pour que le dossier soit recevable.</p><div class="plist">${K.map(([k,l])=>{const ok=cd[k]==='ok';return `<div class="prow"><div><b style="font-weight:500">${esc(l)}</b></div><span class="st ${ok?'ouverte':'fermee'}">${ok?ICON.ouverte+'Remplie':ICON.fermee+'À confirmer'}</span><button class="btn btn-secondary" data-cond="${k}">${ok?'Décocher':'C\'est le cas'}</button></div>`;}).join('')}</div><h2 style="font-size:22px;margin-top:10px">Pièces à fournir</h2>`:'';
- return `${condH}<p class="muted" style="margin:0">Les pièces demandées par ce financeur. Celles que Bòrd Sub fabrique se cochent toutes seules.</p><div class="plist">${P.map(p=>{
+ return `<p class="muted" style="margin:0">Les pièces demandées par ce financeur. Celles que Bòrd Sub fabrique, et celles déposées dans Ma structure, se cochent toutes seules.</p><div class="plist">${P.map(p=>{
+ if(p.auto==='ref')return `<div class="prow"><div style="min-width:0"><b>${esc(p.l)}</b><div class="muted" style="font-size:14px">La base ne donne pas la liste complète : vérifiez-la sur la fiche ou le règlement du financeur. Ci-dessous, les pièces courantes.</div></div><span class="st perm">${ICON.perm||''}À vérifier</span>${p.url?`<a class="btn btn-secondary" href="${esc(p.url)}" target="_blank" rel="noopener">Ouvrir la fiche ↗</a>`:'<span></span>'}</div>`;
  if(p.auto){const ok=p.auto==='budget'?Math.abs(bt.ecart)<0.005&&bt.ch>0:redOk;return `<div class="prow"><div><b>${esc(p.l)}</b><div class="muted" style="font-size:14px">Fabriquée par Bòrd Sub depuis ${p.auto==='budget'?'l\'onglet Budget':'la rédaction'}.</div></div><span class="st ${ok?'ouverte':'bientot'}">${ok?ICON.ouverte+'Prête':ICON.bientot+'À terminer'}</span><a class="btn btn-secondary" href="#dossier-${d.id}-${p.auto==='budget'?'budget':'redaction'}">Ouvrir</a></div>`;}
- const ok=d.pieces[p.l]==='ok';return `<div class="prow"><div><b>${esc(p.l)}</b><div class="muted" style="font-size:14px">${ok?'Dans votre coffre de pièces.':'À ajouter.'}</div></div><span class="st ${ok?'ouverte':'fermee'}">${ok?ICON.ouverte+'Fournie':ICON.fermee+'Manquante'}</span><button class="btn btn-secondary" data-piece="${esc(p.l)}">${ok?'Retirer':'Ajouter le fichier'}</button></div>`;}).join('')}</div>
- <p class="demo">${d.aide==='REG-054'?'LISTE ÉTABLIE D\'APRÈS LA PAGE OFFICIELLE DE LA RÉGION (MAJ 06/10/2026). LE RÈGLEMENT PDF FAIT FOI. ':''}PROTOTYPE : « AJOUTER LE FICHIER » COCHE LA PIÈCE SANS ENVOYER DE FICHIER.</p>`;}
+ const doc=docFor(p.l);if(doc)return `<div class="prow"><div style="min-width:0"><b>${esc(p.l)}</b><div class="muted" style="font-size:14px;overflow-wrap:anywhere">Dans Ma structure : ${esc(doc.name)}, déposé le ${frDate(doc.date)}.</div></div><span class="st ouverte">${ICON.ouverte}Fournie</span><a class="btn btn-secondary" href="#structure">Voir</a></div>`;
+ const ok=d.pieces[p.l]==='ok';return `<div class="prow"><div><b>${esc(p.l)}</b><div class="muted" style="font-size:14px">${ok?'Cochée pour ce dossier.':'À ajouter, de préférence dans Ma structure.'}</div></div><span class="st ${ok?'ouverte':'fermee'}">${ok?ICON.ouverte+'Fournie':ICON.fermee+'Manquante'}</span><button class="btn btn-secondary" data-piece="${esc(p.l)}">${ok?'Décocher':'Cocher comme fournie'}</button></div>`;}).join('')}</div>`;}
 
 function tRadar(d,R){const groups=[['bloquant','Bloquant','À corriger avant le dépôt'],['couteux','Coûteux','Peut faire perdre des points'],['finition','Finition','Pour un dossier plus convaincant']];
- return `<div style="display:flex;gap:12px;align-items:center">${radarIcon}<div><b style="font-family:var(--f-display);font-weight:800;font-stretch:112%;letter-spacing:-.04em;font-size:22px">Radar · ce qui coince</b><div class="muted" style="font-size:14px">Radar relit tout le dossier et prévient. Il ne modifie rien.</div></div></div>
- ${(()=>{const L=RELEC[d.id];if(!aiOn()&&!L)return '';return `<div class="relec"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><b>Relecture approfondie</b><div class="muted" style="font-size:14px">Radar lit vos textes comme un instructeur, avec votre IA, et liste ce qui peut coûter des points.</div></div>${aiOn()?`<button class="btn btn-secondary" id="relec" ${L&&L.loading?'disabled':''}>${L&&L.loading?'Relecture en cours…':L&&L.items?'Relire à nouveau':'Lancer la relecture'}</button>`:''}</div>
- ${L&&L.err?`<p class="aierr">${esc(L.err)}</p>`:''}${L&&L.items?(L.items.length?L.items.map(x=>{const sx=grille(d).find(g=>g.titre===x.section);return `<div class="ritem ${x.niveau==='couteux'?'couteux':'finition'}"><div><b>${esc(x.section?x.section+' : ':'')}${esc(x.remarque)}</b><p>${esc(x.conseil)}</p></div>${sx?`<a class="btn btn-secondary" href="#dossier-${d.id}-redaction-${sx.id}">Corriger →</a>`:''}</div>`;}).join(''):'<p class="muted" style="margin:0">Radar n\'a rien relevé de plus.</p>'):''}</div>`;})()}
- <div class="radar">${groups.map(([k,l,s])=>{const it=R.filter(x=>x.niv===k);return `<div class="rgroup"><h2>${l} <span class="demo">${it.length} · ${s.toUpperCase()}</span></h2>${it.length?it.map(x=>`<div class="ritem ${k}"><div><b>${esc(x.txt)}</b><p>${esc(x.why)}</p></div><a class="btn btn-secondary" href="#dossier-${d.id}-${x.go}">Corriger →</a></div>`).join(''):'<p class="muted" style="margin:0">Rien à signaler.</p>'}</div>`;}).join('')}</div>`;}
+ return `<div style="display:flex;gap:12px;align-items:center">${radarIcon}<div><b style="font-family:var(--f-display);font-weight:800;font-stretch:112%;letter-spacing:-.04em;font-size:22px">Radar · ce qui coince</b><div class="muted" style="font-size:14px">Radar relit tout le dossier comme le lecteur, et prévient. Il ne modifie rien.</div></div></div>${savoirHTML()}
+ <div class="card2"><h2>Relecture approfondie</h2><p class="muted" style="margin:0">Les points ci-dessous viennent de règles fixes. Votre IA peut relire tout le dossier comme un instructeur : critères de la grille sans réponse, chiffres qui se contredisent, affirmations sans preuve.</p>${iaOn()?`<button class="btn btn-secondary sm" id="relire" style="align-self:flex-start">${d.relecture?'Relire à nouveau':'Lancer la relecture par l\'IA'}</button>`:'<div class="acts2" style="justify-content:flex-start"><a href="#structure" class="btn btn-secondary sm">Connecter mon IA</a><button class="btn btn-secondary sm" id="copyrel">Copier la consigne de relecture</button></div>'}${d.relecture?`<div class="relecture"><span class="demo">RELECTURE DU ${esc(new Date(d.relecture.date).toLocaleString('fr-FR'))} · ${esc(d.relecture.modele||'')}</span><div>${esc(d.relecture.texte).replace(/\n/g,'<br>')}</div></div>`:''}</div>
+ <div class="radar">${groups.map(([k,l,s])=>{const it=R.filter(x=>x.niv===k);return `<div class="rgroup"><h2>${l} <span class="demo">${it.length} · ${s.toUpperCase()}</span></h2>${it.length?it.map(x=>`<div class="ritem ${k}"><div><b>${esc(x.txt)}</b><p>${esc(x.why)}</p></div><a class="btn btn-secondary" href="${x.go==='structure'?'#structure':'#dossier-'+d.id+'-'+x.go}">Corriger →</a></div>`).join(''):'<p class="muted" style="margin:0">Rien à signaler.</p>'}</div>`;}).join('')}</div>`;}
 
-function tExport(d,R){const nb=R.filter(x=>x.niv==='bloquant').length,a=DB.aides.find(x=>x.id===d.aide)||{};
- return `${nb?`<div class="verdict ko">Encore ${nb} point${nb>1?'s':''} bloquant${nb>1?'s':''}. <a href="#dossier-${d.id}-radar">Voir la vérification →</a></div>`:'<div class="verdict ok">Le dossier est complet. Vous pouvez le télécharger et le déposer.</div>'}
- <div class="exp"><div class="box"><b>Dossier rédigé</b><span class="muted" style="font-size:14px">Les sections dans l'ordre de la grille du financeur.</span><button class="btn btn-primary" data-exp ${nb?'disabled':''}>Télécharger (Word)</button></div>
- <div class="box"><b>Budget prévisionnel</b><span class="muted" style="font-size:14px">Charges et produits, équilibré, avec les statuts des recettes.</span><button class="btn btn-secondary" data-exp ${nb?'disabled':''}>Télécharger (tableur)</button></div>
- <div class="box"><b>Pack de dépôt</b><span class="muted" style="font-size:14px">Dossier, budget, liste des pièces prêtes, et le lien du portail.</span>${a.url_officielle?`<a class="btn btn-secondary" href="${esc(a.url_officielle)}" target="_blank" rel="noopener">Ouvrir le portail du financeur ↗</a>`:''}</div>
- <div class="box"><b>Après le dépôt</b><span class="muted" style="font-size:14px">Notez le dépôt pour suivre la réponse et le compte rendu à rendre.</span><button class="btn btn-secondary" id="depose">${d.statut==='déposé'?'Déposé le '+esc(d.depose||''):'Marquer comme déposé'}</button></div></div>
- <div class="ok" id="expmsg" hidden>Dans l'appli, le fichier se télécharge ici. Le prototype ne crée pas de fichier.</div>`;}
+/* Export : fiche dispositif, correspondance, manques, actions */
+function correspondance(d){const G=grille(d),F=famOf(d),tx=allText(d)+'\n'+(d.q8.transversaux||'')+'\n'+(SF().vhss||'');
+ const rows=G.map(s=>{const t=(d.txt[s.id]||{}).t||'';return {crit:s.crit,sec:s.titre,st:!t.trim()?'vide':/\[À COMPLÉTER/.test(t)?'à compléter':'traité'};});
+ F.transv.forEach(k=>{const [l,re]=TRANSV[k];rows.push({crit:l,sec:G.some(s=>s.id==='transversaux')?'Critères transversaux':'Dans le texte',st:re.test(tx)||(k==='vhss'&&SF().vhss)?'traité':'à compléter'});});return rows;}
+function manques(d){const out=[];for(const s of grille(d)){const t=(d.txt[s.id]||{}).t||'';if(!t.trim())out.push(`« ${s.titre} » : section vide`);for(const m of t.match(/\[À COMPLÉTER[^\]]*\]/g)||[])out.push(`« ${s.titre} » : ${m.replace('[À COMPLÉTER : ','').replace(']','')}`);}
+ const pm=piecesOf(d).filter(p=>!p.auto&&!pieceOk(d,p)).map(p=>p.l);return {txt:out,pieces:pm};}
+function actionsFortes(d){const a=DB.aides.find(x=>x.id===d.aide)||{},F=famOf(d),bt=budgetTotals(d),out=[],G=grille(d),tx=allText(d)+'\n'+(d.q8.transversaux||'');
+ if(F.pub||/conseiller|chargé|échange/i.test((a.mode_depot||'')+(a.notes||'')))out.push(`Appeler le chargé de mission ${esc(orgName(a))} avant le dépôt, pour valider l'éligibilité et connaître les priorités du moment.${a.notes?' '+esc(a.notes):''}`);
+ if(!d.budget.produits.some(x=>!x.aide&&x.s==='confirmé'))out.push('Obtenir une lettre ou un courriel d\'engagement d\'un partenaire, pour faire passer une recette de « sollicité » à « confirmé ».');
+ const miss=F.transv.filter(k=>!TRANSV[k][1].test(tx)&&!(k==='vhss'&&SF().vhss)).map(k=>TRANSV[k][0].toLowerCase());if(miss.length)out.push(`Écrire ce qui est déjà fait sur ${miss.join(', ')}, avec une date pour la suite : une action réelle vaut mieux qu'une intention.`);
+ const besoin=(d.txt.projet||{}).t||'';if(!/\d/.test(besoin))out.push('Appuyer le besoin sur un chiffre sourcé (étude du secteur, enquête auprès de vos publics ou des artistes).');
+ const n=manques(d).txt.length;if(n)out.push(`Compléter les ${n} manque${n>1?'s':''} listé${n>1?'s':''} ci-dessus.`);
+ return out.slice(0,3);}
+function ficheDispositif(a){const F=FAM[famille(a)];return [['Financeur',orgName(a)+' · famille '+F.nom],['Dispositif',a.programme],['Pour qui',a.beneficiaires],['Conditions',a.conditions_cles],['Montant',a.montant_resume],['Plafond',a.montant_max_eur?eur(Number(a.montant_max_eur)):''],['Pièces',a.pieces_a_fournir],['Calendrier',a.calendrier],['Dépôt',a.mode_depot],['Lien officiel',a.url_officielle],['Base vérifiée le',(a.date_derniere_verification||'').split('-').reverse().join('/')]].filter(x=>x[1]);}
+function tExport(d,R){const nb=R.filter(x=>x.niv==='bloquant').length,a=DB.aides.find(x=>x.id===d.aide)||{},C=correspondance(d),M=manques(d),A=actionsFortes(d);
+ return `${nb?`<div class="verdict ko">Encore ${nb} point${nb>1?'s':''} bloquant${nb>1?'s':''}. <a href="#dossier-${d.id}-radar">Voir la vérification →</a> Vous pouvez exporter un brouillon.</div>`:'<div class="verdict ok">Le dossier est complet. Vous pouvez l\'exporter et le déposer.</div>'}
+ <div class="exp"><div class="box"><b>Dossier complet (PDF)</b><span class="muted" style="font-size:14px">Mise en page A4 à la charte : dossier, budget, fiche dispositif, correspondance, manques. Choisissez « Enregistrer en PDF » dans la fenêtre d'impression.</span><button class="btn btn-primary" id="pdf">Exporter en PDF</button></div>
+ <div class="box"><b>Texte éditable</b><span class="muted" style="font-size:14px">Le même contenu en texte simple (.md), à coller dans un formulaire en ligne ou un traitement de texte.</span><button class="btn btn-secondary" id="md">Télécharger (.md)</button></div>
+ <div class="box"><b>Portail de dépôt</b><span class="muted" style="font-size:14px">${esc(a.mode_depot||'Voir la fiche officielle.')}</span>${a.url_officielle?`<a class="btn btn-secondary" href="${esc(a.url_officielle)}" target="_blank" rel="noopener">Ouvrir le portail du financeur ↗</a>`:''}</div>
+ <div class="box"><b>Après le dépôt</b><span class="muted" style="font-size:14px">Notez le dépôt, puis la réponse.</span><div class="acts2"><button class="btn btn-secondary" id="depose">${['déposé','accepté','refusé'].includes(d.statut)?'Déposé le '+esc(d.depose||'')+' · annuler':'Marquer comme déposé'}</button>${['déposé','accepté','refusé'].includes(d.statut)?`<button class="btn btn-secondary" data-rep="accepté" aria-pressed="${d.statut==='accepté'}">Accepté</button><button class="btn btn-secondary" data-rep="refusé" aria-pressed="${d.statut==='refusé'}">Refusé</button>`:''}</div></div></div>
+ <section class="card2"><h2>Les actions qui renforceraient le plus le dossier</h2><ol class="actl">${A.map(x=>`<li>${x}</li>`).join('')||'<li>Rien d\'urgent : relisez une dernière fois avec le Radar.</li>'}</ol></section>
+ <section class="card2"><h2>Fiche dispositif</h2><dl class="fiche">${ficheDispositif(a).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${/^https?:/.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)}</dd>`).join('')}</dl></section>
+ <section class="card2"><h2>Correspondance critères → sections</h2><div class="btable"><table><thead><tr><th>CE QUE LE FINANCEUR REGARDE</th><th>SECTION</th><th>STATUT</th></tr></thead><tbody>${C.map(r=>`<tr><td>${esc(r.crit)}</td><td>${esc(r.sec)}</td><td><span class="st ${r.st==='traité'?'ouverte':r.st==='vide'?'fermee':'bientot'}">${r.st==='traité'?ICON.ouverte:r.st==='vide'?ICON.fermee:ICON.bientot}${esc(r.st)}</span></td></tr>`).join('')}</tbody></table></div></section>
+ <section class="card2"><h2>À compléter et pièces manquantes</h2>${M.txt.length?`<ul>${M.txt.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="muted" style="margin:0">Aucune marque [À COMPLÉTER].</p>'}${M.pieces.length?`<p style="margin:0"><b>Pièces manquantes :</b> ${M.pieces.map(esc).join(', ')}.</p>`:'<p class="muted" style="margin:0">Toutes les pièces sont fournies.</p>'}</section>`;}
 
-function bindDossier(id,tab,sec){const d=getD(id);if(!d)return;const touch=by=>{d.maj=new Date().toISOString().slice(0,10);save();};
- if(tab==='redaction'){const G=grille(d),s=G.find(x=>x.id===sec)||G[0];const ed=document.getElementById('ed');
-  ed.addEventListener('input',()=>{d.txt[s.id]={t:ed.value,by:'vous'};document.getElementById('cnt').textContent=ed.value.length;touch();});
-  ed.addEventListener('change',()=>render(true));
-  document.querySelectorAll('[data-q]').forEach(q=>q.addEventListener('input',()=>{d.rep[s.id]=d.rep[s.id]||{};d.rep[s.id][q.dataset.q]=q.value.trim();touch();}));
-  document.getElementById('gen').addEventListener('click',async()=>{const fb=()=>tplOf(s,d.rep[s.id]||{});
-   if(!aiOn()){PROPOSAL={d:d.id,s:s.id,t:fb(),ai:false};render(true);return;}
-   const ctl=new AbortController();const P=PROPOSAL={d:d.id,s:s.id,t:'',ai:true,loading:true,ctl};render(true);
-   try{const res=await AI(paratgePrompt(d,s),{signal:ctl.signal,cache:false,onText:({text})=>{P.t=text;const el=document.getElementById('propt');if(el&&PROPOSAL===P)el.innerHTML=hl(text);}});P.t=res.text.trim();if(res.truncated)P.err='Texte coupé avant la fin : relancez ou complétez à la main.';}
-   catch(e){P.t=(e&&e.text)||'';if(e&&AI_STOP.has(e.code)){AI_OFF=true;P.t=fb();P.ai=false;}P.err=aiMsg(e);}
-   P.loading=false;if(PROPOSAL===P)render(true);});
-  const st=document.getElementById('stop');if(st)st.addEventListener('click',()=>{if(PROPOSAL&&PROPOSAL.ctl)PROPOSAL.ctl.abort();});
-  const acc=document.getElementById('acc');if(!acc){const rf=document.getElementById('ref');if(rf)rf.addEventListener('click',()=>{PROPOSAL=null;render(true);});}
-  if(acc){acc.addEventListener('click',()=>{d.txt[s.id]={t:PROPOSAL.t,by:'Paratge, accepté par vous'};PROPOSAL=null;touch();render(true);});
-   document.getElementById('mod').addEventListener('click',()=>{d.txt[s.id]={t:PROPOSAL.t,by:'Paratge, modifié par vous'};PROPOSAL=null;touch();render(true);setTimeout(()=>{const e=document.getElementById('ed');e.focus();},30);});
-   document.getElementById('ref').addEventListener('click',()=>{PROPOSAL=null;render(true);});}}
- if(tab==='budget'){document.querySelectorAll('[data-c],[data-p]').forEach(inp=>inp.addEventListener('change',()=>{const isC=inp.dataset.c!=null,arr=isC?d.budget.charges:d.budget.produits,i=+(isC?inp.dataset.c:inp.dataset.p),f=inp.dataset.f;let v=inp.value;if(['q','u','m'].includes(f))v=Number(String(v).replace(/\s/g,'').replace(',','.'))||0;arr[i][f]=v;touch();render(true);}));
-  document.querySelectorAll('[data-delc]').forEach(b=>b.addEventListener('click',()=>{d.budget.charges.splice(+b.dataset.delc,1);touch();render(true);}));
-  document.querySelectorAll('[data-delp]').forEach(b=>b.addEventListener('click',()=>{d.budget.produits.splice(+b.dataset.delp,1);touch();render(true);}));
-  document.getElementById('addc').addEventListener('click',()=>{d.budget.charges.push({l:'',q:1,u:0});touch();render(true);});
-  document.getElementById('addp').addEventListener('click',()=>{d.budget.produits.push({l:'',m:0,s:'sollicité'});touch();render(true);});}
- if(tab==='pieces')document.querySelectorAll('[data-cond]').forEach(b=>b.addEventListener('click',()=>{d.cond=d.cond||{};const k=b.dataset.cond;d.cond[k]=d.cond[k]==='ok'?'':'ok';touch();render(true);}));
- if(tab==='radar'){const rb=document.getElementById('relec');if(rb)rb.addEventListener('click',async()=>{const L=RELEC[d.id]={loading:true};render(true);
-  try{const v=await AI.json(relecturePrompt(d),{cache:false});L.items=(Array.isArray(v)?v:[]).filter(x=>x&&x.remarque).slice(0,6).map(x=>({niveau:String(x.niveau||''),section:String(x.section||''),remarque:String(x.remarque),conseil:String(x.conseil||'')}));}
-  catch(e){if(e&&AI_STOP.has(e.code))AI_OFF=true;L.err=aiMsg(e)||null;}
-  L.loading=false;if(/^#dossier-/.test(location.hash))render(true);});}
+/* Rendu imprimable (PDF) et texte (.md) */
+function dossierHTML(d){const a=DB.aides.find(x=>x.id===d.aide)||{},bt=budgetTotals(d),f=SF(),G=grille(d),C=correspondance(d),M=manques(d),A=actionsFortes(d),tv=d.budget.tva?` (${d.budget.tva})`:'';
+ const tr=(l,v,c='')=>`<tr class="${c}"><td>${esc(l)}</td><td class="m">${v}</td></tr>`;
+ return `<section class="pcover"><div class="pfilet"><i></i><i></i><i></i><i></i><i></i></div><div class="psur">${esc(lab(TYPES_D,(d.cadre||{}).type)||'Dossier')} · ${esc(orgName(a))}</div><h1>${esc(d.titre)}</h1><p class="psous">${esc(a.programme||'')}</p>
+ <dl><dt>Porteur</dt><dd>${esc(f.nom||MK('nom de la structure'))}</dd><dt>Montant sollicité</dt><dd>${eur(bt.aide)}</dd><dt>Budget total</dt><dd>${eur(bt.ch)}${tv}</dd><dt>Contact</dt><dd>${esc([f.contact_nom||f.rep_nom,f.contact_email||f.email,f.contact_tel||f.tel].filter(Boolean).join(' · ')||MK('contact'))}</dd></dl></section>
+ ${G.map((s,j)=>`<section class="psec"><span class="pnum">${String(j+1).padStart(2,'0')}</span><h2>${esc(s.titre)}</h2>${((d.txt[s.id]||{}).t||'').trim()?hl(d.txt[s.id].t).replace(/(<br>){2,}/g,'</p><p>').replace(/^/,'<p>')+'</p>':`<p>${hl(MK('section à rédiger'))}</p>`}</section>`).join('')}
+ <section class="psec"><span class="pnum">${String(G.length+1).padStart(2,'0')}</span><h2>Budget prévisionnel${tv}</h2><div class="pbud"><table class="ptab"><thead><tr><th>Charges</th><th class="m">Montant</th></tr></thead><tbody>${d.budget.charges.filter(x=>x.l||lineTot(x)).map(x=>tr(x.l+(cents(x.q)&&cents(x.u)?` (${String(x.q)} × ${eur(cents(x.u)/100)})`:''),eur(lineTot(x)/100))).join('')}${tr('Total des charges',eur(bt.ch),'tot')}${bt.nat?tr('Contributions en nature (86)',eur(bt.nat)):''}</tbody></table>
+ <table class="ptab"><thead><tr><th>Produits</th><th class="m">Montant</th></tr></thead><tbody>${d.budget.produits.map(x=>tr(`${x.l} · ${x.s}`,eur(cents(x.m)/100))).join('')}${tr('Total des produits',eur(bt.pr),'tot')}${bt.nat?tr('Contributions en nature (87)',eur(bt.nat)):''}</tbody></table></div>
+ <div class="pkpi"><div><b>${eur(bt.ch)}</b><span>budget total</span></div><div><b>${pct(bt.propres,bt.pr)} %</b><span>ressources propres</span></div><div><b>${pct(bt.aide,bt.ch)} %</b><span>part de l'aide demandée</span></div></div></section>
+ <section class="psec"><h2>Fiche dispositif</h2><table class="ptab"><tbody>${ficheDispositif(a).map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+ <h2>Correspondance critères → sections</h2><table class="ptab"><thead><tr><th>Critère</th><th>Section</th><th>Statut</th></tr></thead><tbody>${C.map(r=>`<tr><td>${esc(r.crit)}</td><td>${esc(r.sec)}</td><td>${esc(r.st)}</td></tr>`).join('')}</tbody></table>
+ <h2>À compléter</h2>${M.txt.length?`<ul>${M.txt.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>Aucune marque [À COMPLÉTER].</p>'}<p><b>Pièces manquantes :</b> ${M.pieces.length?M.pieces.map(esc).join(', '):'aucune'}.</p>
+ <h2>Actions qui renforceraient le dossier</h2><ol>${A.map(x=>`<li>${x}</li>`).join('')}</ol></section>`;}
+function dossierMD(d){const a=DB.aides.find(x=>x.id===d.aide)||{},bt=budgetTotals(d),G=grille(d),M=manques(d);
+ return `# ${d.titre}\n${orgName(a)} · ${a.programme||''}\nMontant sollicité : ${eur(bt.aide)} · Budget total : ${eur(bt.ch)}${d.budget.tva?' '+d.budget.tva:''}\n\n`+G.map(s=>`## ${s.titre}\n\n${((d.txt[s.id]||{}).t||MK('section à rédiger')).trim()}\n`).join('\n')+
+ `\n## Budget\n\n| Charges | Montant |\n|---|---:|\n${d.budget.charges.filter(x=>x.l||lineTot(x)).map(x=>`| ${x.l} (${x.q} × ${x.u}) | ${eur(lineTot(x)/100)} |`).join('\n')}\n| **Total** | **${eur(bt.ch)}** |\n\n| Produits | Statut | Montant |\n|---|---|---:|\n${d.budget.produits.map(x=>`| ${x.l} | ${x.s} | ${eur(cents(x.m)/100)} |`).join('\n')}\n| **Total** | | **${eur(bt.pr)}** |\n${bt.nat?`\nContributions volontaires en nature : ${eur(bt.nat)} en charges (86) et en produits (87).\n`:''}`+
+ `\n## Fiche dispositif\n\n${ficheDispositif(a).map(([k,v])=>`- ${k} : ${v}`).join('\n')}\n\n## Correspondance\n\n${correspondance(d).map(r=>`- ${r.crit} → ${r.sec} : ${r.st}`).join('\n')}\n\n## À compléter\n\n${M.txt.map(x=>'- '+x).join('\n')||'- rien'}\n- Pièces manquantes : ${M.pieces.join(', ')||'aucune'}\n\n## Actions prioritaires\n\n${actionsFortes(d).map((x,i)=>`${i+1}. ${x.replace(/<[^>]+>/g,'')}`).join('\n')}\n`;}
+function imprimer(d){let p=document.getElementById('print');if(!p){p=document.createElement('div');p.id='print';document.body.appendChild(p);}p.innerHTML=dossierHTML(d);const t=document.title;document.title=d.titre;setTimeout(()=>{window.print();document.title=t;},50);}
+function telecharger(nom,txt){const u=URL.createObjectURL(new Blob([txt],{type:'text/markdown;charset=utf-8'}));const l=document.createElement('a');l.href=u;l.download=nom;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}
+
+function bindDossier(id,tab,sec){const d=getD(id);if(!d)return;if(!d.cadre)tab='demarrage';const touch=()=>{d.maj=new Date().toISOString().slice(0,10);if(d.statut==='brouillon')d.statut='en cours';save();};
+ if(tab==='demarrage'){const a=DB.aides.find(x=>x.id===d.aide)||{};const lire=()=>{d.analyse.intention=document.getElementById('a-int').value;d.cadre={type:document.getElementById('c-type').value,projet:document.getElementById('c-projet').value,echeance:document.getElementById('c-ech').value};save();};
+  ['c-type','c-projet','c-ech','a-int'].forEach(k=>document.getElementById(k).addEventListener('change',()=>{lire();if(k!=='a-int')render(true);}));document.getElementById('a-int').addEventListener('input',()=>{d.analyse.intention=document.getElementById('a-int').value;save();});
+  document.querySelectorAll('[data-afile]').forEach(i=>i.addEventListener('change',async()=>{const f=i.files[0];if(!f)return;const m=document.getElementById('amsg');m.hidden=false;m.textContent='Lecture du fichier…';const texte=await extraireTexte(f),oid=newId();const old=d.analyse[i.dataset.afile];if(old)await IDB.del(old.id).catch(()=>{});await IDB.put({id:oid,kind:'dossier',name:f.name,type:f.type,size:f.size,date:new Date().toISOString(),blob:f,texte});lire();d.analyse[i.dataset.afile]={id:oid,name:f.name,nbcar:texte?texte.length:0};save();render(true);}));
+  document.querySelectorAll('[data-ares]').forEach(c=>c.addEventListener('change',()=>{const s=new Set(d.analyse.res||[]);c.checked?s.add(c.dataset.ares):s.delete(c.dataset.ares);d.analyse.res=[...s];save();}));
+  document.getElementById('a-skip').addEventListener('click',()=>{lire();location.hash=`dossier-${d.id}-questions`;});
+  document.getElementById('a-go').addEventListener('click',async()=>{lire();const m=document.getElementById('amsg');m.hidden=false;m.textContent=iaOn()?'Analyse par l\'IA en cours… (jusqu\'à une minute)':'Analyse en cours…';const b=document.getElementById('a-go');b.disabled=true;let n;if(iaOn()){try{n=await analyserIA(d);}catch(e){alert((e.message||'Erreur')+' Je fais une analyse simple à la place.');n=await analyser(d);}}else n=await analyser(d);alert(n?`${n} réponse${n>1?'s':''} préremplie${n>1?'s':''} à partir de vos documents. Chacune indique d'où elle vient : vérifiez-les.`:'Je n\'ai rien trouvé à reprendre dans ces textes. Les questions restent à remplir.');location.hash=`dossier-${d.id}-questions`;});}
+ if(tab==='questions')document.querySelectorAll('[data-q8]').forEach(q=>q.addEventListener('input',()=>{d.q8[q.dataset.q8]=q.value.trim();delete d.src['q8.'+q.dataset.q8];touch();}));
+ if(tab==='redaction'){
+  document.querySelectorAll('[data-ed]').forEach(ed=>{const sid=ed.dataset.ed;ed.addEventListener('input',()=>{d.txt[sid]={t:ed.value,by:'vous'};document.querySelector(`[data-cnt="${sid}"]`).textContent=ed.value.length;touch();});ed.addEventListener('change',()=>render(true));});
+  document.querySelectorAll('[data-q]').forEach(q=>q.addEventListener('input',()=>{const k=q.dataset.q,sid=q.dataset.s;if(q.dataset.isq8){d.q8[k]=q.value.trim();delete d.src['q8.'+k];}else{d.rep[sid]=d.rep[sid]||{};d.rep[sid][k]=q.value.trim();delete d.src[sid+'.'+k];}touch();}));
+  const S_=sid=>grille(d).find(x=>x.id===sid);
+  document.querySelectorAll('[data-gen]').forEach(b=>b.addEventListener('click',async()=>{const s=S_(b.dataset.gen);if(iaOn()){const t=await occupe(b,'Paratge rédige…',()=>paratgeIA(d,s));if(t==null)return;PROPOSAL={d:d.id,s:s.id,kind:'paratge',t,ia:true};}else PROPOSAL={d:d.id,s:s.id,kind:'paratge',t:s.tpl(reponses(d,s),d,budgetTotals(d))};render(true);}));
+  document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const s=S_(b.dataset.copy);const ok=await copier(paratgePrompt(d,s)+`\n\nRédige maintenant le texte de la section « ${s.titre} ». Chaque information manquante reste marquée [À COMPLÉTER : …].`);b.textContent=ok?'Consigne copiée : collez-la dans votre IA':'Copie impossible';}));
+  document.querySelectorAll('[data-amel]').forEach(b=>b.addEventListener('click',async()=>{const s=S_(b.dataset.amel),t=(d.txt[s.id]||{}).t||'',r=ameliorer(t);let v=r.v,ia=false;if(iaOn()){const x=await occupe(b,'Réécriture en cours…',()=>ameliorerIA(d,s,t));if(x==null)return;v=x;ia=true;}PROPOSAL={d:d.id,s:s.id,kind:'style',t:v,notes:r.notes,ia};render(true);}));
+  document.querySelectorAll('[data-acc]').forEach(b=>b.addEventListener('click',()=>{d.txt[b.dataset.acc]={t:PROPOSAL.t,by:PROPOSAL.kind==='style'?'vous, rédaction améliorée':'Paratge, accepté par vous'};PROPOSAL=null;touch();render(true);}));
+  document.querySelectorAll('[data-mod]').forEach(b=>b.addEventListener('click',()=>{const sid=b.dataset.mod;d.txt[sid]={t:PROPOSAL.t,by:'Paratge, modifié par vous'};PROPOSAL=null;touch();render(true);setTimeout(()=>{const e=document.querySelector(`[data-ed="${sid}"]`);if(e)e.focus();},30);}));
+  document.querySelectorAll('[data-ref]').forEach(b=>b.addEventListener('click',()=>{PROPOSAL=null;render(true);}));}
+ if(tab==='budget'){const B=d.budget;document.querySelectorAll('[data-c],[data-p],[data-n]').forEach(inp=>inp.addEventListener('change',()=>{const arr=inp.dataset.c!=null?B.charges:inp.dataset.p!=null?B.produits:B.nature,i=+(inp.dataset.c??inp.dataset.p??inp.dataset.n),f=inp.dataset.f;let v=inp.value;if(['q','u','m'].includes(f))v=v.trim()===''?'':Number(String(v).replace(/\s/g,'').replace(',','.'))||0;arr[i][f]=v;touch();render(true);}));
+  document.querySelectorAll('[data-delc]').forEach(b=>b.addEventListener('click',()=>{B.charges.splice(+b.dataset.delc,1);touch();render(true);}));
+  document.querySelectorAll('[data-delp]').forEach(b=>b.addEventListener('click',()=>{B.produits.splice(+b.dataset.delp,1);touch();render(true);}));
+  document.querySelectorAll('[data-deln]').forEach(b=>b.addEventListener('click',()=>{B.nature.splice(+b.dataset.deln,1);touch();render(true);}));
+  document.getElementById('addc').addEventListener('click',()=>{B.charges.push({l:'',q:'',u:''});touch();render(true);});
+  document.getElementById('addp').addEventListener('click',()=>{B.produits.push({l:'',m:0,s:'sollicité'});touch();render(true);});
+  document.getElementById('addn').addEventListener('click',()=>{B.nature.push({l:'',t:'Bénévolat',q:'',u:''});touch();render(true);});
+  const im=document.getElementById('addimp');if(im)im.addEventListener('click',()=>{const t=budgetTotals(d).ch;B.charges.push({l:'Imprévus (4 % des charges)',q:1,u:Math.round(t*4)/100});touch();render(true);});
+  const tr=document.getElementById('trame');if(tr)tr.addEventListener('click',()=>{B.charges=(TRAMES[(d.cadre||{}).projet]||TRAMES.creation).map(l=>({l,q:'',u:''}));touch();render(true);});
+  document.getElementById('tva').addEventListener('change',e=>{B.tva=e.target.value;touch();render(true);});}
+ if(tab==='radar'){const cr=document.getElementById('copyrel');if(cr)cr.addEventListener('click',async()=>{const ok=await copier(relecturePrompt(d));cr.textContent=ok?'Consigne copiée':'Copie impossible';});const rl=document.getElementById('relire');if(rl)rl.addEventListener('click',async()=>{const t=await occupe(rl,'Relecture en cours… (jusqu\'à deux minutes)',()=>relectureIA(d));if(t==null)return;d.relecture={texte:t,date:new Date().toISOString(),modele:iaNom()};save();render(true);});}
  if(tab==='pieces')document.querySelectorAll('[data-piece]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.piece;d.pieces[k]=d.pieces[k]==='ok'?'':'ok';touch();render(true);}));
- if(tab==='export'){document.querySelectorAll('[data-exp]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('expmsg').hidden=false;}));const dp=document.getElementById('depose');if(dp)dp.addEventListener('click',()=>{if(d.statut==='déposé'){d.statut='en cours';d.depose='';}else{d.statut='déposé';const t=new Date();d.depose=t.toLocaleDateString('fr-FR');}touch();render(true);});}
+ if(tab==='export'){document.getElementById('pdf').addEventListener('click',()=>imprimer(d));document.getElementById('md').addEventListener('click',()=>telecharger((d.titre.replace(/[^\wÀ-ÿ -]+/g,'').trim()||'dossier')+'.md',dossierMD(d)));
+  const dp=document.getElementById('depose');if(dp)dp.addEventListener('click',()=>{if(['déposé','accepté','refusé'].includes(d.statut)){d.statut='en cours';d.depose='';}else{d.statut='déposé';d.depose=new Date().toLocaleDateString('fr-FR');}save();render(true);});
+  document.querySelectorAll('[data-rep]').forEach(b=>b.addEventListener('click',()=>{d.statut=d.statut===b.dataset.rep?'déposé':b.dataset.rep;save();render(true);}));}
 }
 
 /* ---------- Routeur ---------- */
@@ -423,14 +923,14 @@ function render(keepScroll){
   else if(h==='resultats'){app.innerHTML=vResultats();bindResultats();tabbar('aides');}
   else if(h.startsWith('aide-')){app.innerHTML=vFiche(h.slice(5));tabbar('aides');}
   else if(h==='calendrier'){app.innerHTML=vCalendrier();bindCal();tabbar('cal');}
+  else if(h==='structure'){app.innerHTML=vStructure();bindStructure();tabbar('str');}
   else if(h==='compte'){app.innerHTML=vCompte();bindCompte();tabbar('acc');}
   else if(h==='dossiers'){app.innerHTML=vDossiers();bindDossiers();tabbar('dos');}
-  else if(h.startsWith('nouveau-')){const id=newDossier(h.slice(8));location.replace('#dossier-'+id+'-redaction');return;}
+  else if(h.startsWith('nouveau-')){const id=newDossier(h.slice(8));location.replace('#dossier-'+id+'-demarrage');return;}
   else if(h.startsWith('dossier-')){const [,id,tab,sec]=h.split('-');app.innerHTML=vDossier(id,tab||'redaction',sec);bindDossier(id,tab||'redaction',sec);tabbar('dos');}
   else if(h==='q1'){app.innerHTML=vAccueil();bindQ1();setTimeout(()=>{const i=document.getElementById('depInput');if(i)i.focus();},50);}
   else {app.innerHTML=vAccueil();bindQ1();const t=document.getElementById(h);if(t&&!keepScroll)setTimeout(()=>t.scrollIntoView(),0);}
   if(keepScroll)window.scrollTo(0,y);else if(!['comment','financeurs','offres'].includes(h))window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',()=>{F.shown=12;render();});
-// Données : chargées depuis Supabase par app/page.js (window.chargerBase).
-window.chargerBase().then(j=>{DB=j;render();}).catch(e=>{console.error(e);document.getElementById('app').innerHTML='<p class="wrap" style="padding:40px">Impossible de charger la base des aides. Vérifiez le fichier .env.local (adresse et clé publique Supabase).</p>';});
+window.chargerBase().then(j=>{DB=j;return chargerTextes();}).then(()=>render()).catch(e=>{console.error(e);document.getElementById('app').innerHTML='<p class="wrap" style="padding:40px">Impossible de charger la base des aides. Vérifiez le fichier .env.local (adresse et clé publique Supabase).</p>';});
