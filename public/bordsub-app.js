@@ -69,23 +69,23 @@ function sortAides(list){const rank=a=>{const st=statusOf(a);return st.k==='ferm
 // Tant que les comptes n'existent pas, l'espace ne s'ouvre qu'en aperçu, sur l'ordinateur où tourne l'appli. À remplacer par la vraie connexion.
 const APERCU=/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.local$/.test(location.hostname);
 const abonne=()=>APERCU&&!!S.espace;
-const RESERVE=/^(structure|dossiers|calendrier|nouveau-.*|dossier-.*)$/;// adresses de l'espace abonné
+const RESERVE=/^(bord|structure|dossiers|calendrier|nouveau-.*|dossier-.*)$/;// adresses de l'espace abonné
 let SUITE='',NAVK='';
 const MENU_PUB=[['accueil','Accueil','accueil'],['resultats','Trouver une aide','aides'],['offres','Offres','offres']];
-const MENU_ABO=[['structure','Ma structure','str'],['resultats','Ma recherche','aides'],['dossiers','Mes dossiers','dos']];
+const MENU_ABO=[['bord','Accueil','bord'],['structure','Ma structure','str'],['resultats','Ma recherche','aides'],['dossiers','Mes dossiers','dos']];
 const filet='<div class="filet"><i></i><i></i><i></i><i></i><i></i></div>';
 const liens=(M,active)=>M.map(([h,l,k])=>`<a href="#${h}" ${active===k?'class="on" aria-current="page"':''}>${l}</a>`).join('');
 function nav(active){
   NAVK=active;
-  if(abonne())return `<header class="mobtop"><a class="brand" href="#resultats">${gimic(C.creme,22)}Bòrd Sub</a><button class="quitter" data-quitter>Quitter l'espace</button></header>`;
+  if(abonne())return `<header class="mobtop"><a class="brand" href="#bord">${gimic(C.creme,22)}Bòrd Sub</a><button class="quitter" data-quitter>Quitter l'espace</button></header>`;
   return `${filet}<header class="topnav"><div class="wrap"><a class="brand" href="#accueil">${gimic(C.nuit,26)}Bòrd Sub</a>
   <nav class="navlinks" aria-label="Navigation">${liens(MENU_PUB,active)}</nav><a class="btn btn-secondary bespace" href="#compte" ${active==='compte'?'aria-current="page"':''}>Espace abonné</a></div></header>`;
 }
 // Menu vertical de l'espace abonné
 function cote(){
-  const [a,b]=SECTIONS_STR.reduce((t,x)=>{const [m,n]=countSec(x);return [t[0]+m,t[1]+n];},[0,0]),n={str:b?Math.round(100*a/b)+' %':'',aides:S.suivies.length?'★ '+S.suivies.length:'',dos:S.dossiers.length||''};
-  const dit={str:'remplie à ',aides:'aides suivies : ',dos:'dossiers : '};
-  return `<aside class="side"><a class="brand" href="#resultats">${gimic(C.creme,26)}Bòrd Sub</a><nav aria-label="Espace abonné">${MENU_ABO.map(([h,l,k])=>`<a href="#${h}" ${NAVK===k?'class="on" aria-current="page"':''}>${NAVK===k?gimic(C.creme,16):'<span class="sp"></span>'}${l}${n[k]!==''?`<small><span class="lect">${dit[k]}</span>${n[k]}</small>`:''}</a>`).join('')}</nav>
+  const [a,b]=SECTIONS_STR.reduce((t,x)=>{const [m,n]=countSec(x);return [t[0]+m,t[1]+n];},[0,0]),al=alertes().length,n={bord:al||'',str:b?Math.round(100*a/b)+' %':'',aides:S.suivies.length?'★ '+S.suivies.length:'',dos:S.dossiers.length||''};
+  const dit={bord:'alertes : ',str:'remplie à ',aides:'aides suivies : ',dos:'dossiers : '};
+  return `<aside class="side"><a class="brand" href="#bord">${gimic(C.creme,26)}Bòrd Sub</a><nav aria-label="Espace abonné">${MENU_ABO.map(([h,l,k])=>`<a href="#${h}" ${NAVK===k?'class="on" aria-current="page"':''}>${NAVK===k?gimic(C.creme,16):'<span class="sp"></span>'}${l}${n[k]!==''?`<small><span class="lect">${dit[k]}</span>${n[k]}</small>`:''}</a>`).join('')}</nav>
   <div class="foot"><p>Aperçu : tout reste sur cet ordinateur.</p><a href="#accueil">Voir le portail public</a><button class="quitter" data-quitter>Quitter l'espace</button></div></aside>`;
 }
 const cadre=html=>abonne()?`${filet}<div class="app">${cote()}<div class="zone">${html}</div></div>`:html;
@@ -102,7 +102,7 @@ function footer(){return abonne()&&NAVK!=='accueil'?'':`<footer><div class="file
 function vAccueil(){
   NAVK='accueil';const dep=S.dep, list=sortAides(aidesDuDep(dep)).filter(a=>{const st=statusOf(a);return st.k==='bientot'||st.k==='ouverte';}).slice(0,4), d=dep?depObj(dep):null;
   return `<div class="hero"><div class="filet"><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="wrap topin"><a class="brand" href="#accueil">${gimic(C.creme,28)}Bòrd Sub</a><nav class="navlinks" aria-label="Navigation">${liens(MENU_PUB,'accueil')}</nav><a class="btn btn-ghost-dark bespace" href="#${abonne()?'resultats':'compte'}">${abonne()?'Revenir à mon espace':'Espace abonné'}</a></div>
+  <div class="wrap topin"><a class="brand" href="#accueil">${gimic(C.creme,28)}Bòrd Sub</a><nav class="navlinks" aria-label="Navigation">${liens(MENU_PUB,'accueil')}</nav><a class="btn btn-ghost-dark bespace" href="#${abonne()?'bord':'compte'}">${abonne()?'Revenir à mon espace':'Espace abonné'}</a></div>
   <div class="wrap hero-grid"><div><div class="pills"><span class="pill">GRATUIT</span><span class="pill">SANS COMPTE</span><span class="pill">RELU CHAQUE MOIS</span></div>
   <h1>Quelles aides pour votre musique&nbsp;?</h1><p class="lead">Trois questions, et vous voyez toutes les aides auxquelles vous pouvez prétendre : Adami, Spedidam, Sacem, CNM, votre DRAC et votre Région.</p>
   <form class="herosearch" id="hsearch" role="search"><label for="hq">Vous savez déjà ce que vous cherchez ?</label><div><input id="hq" type="search" placeholder="festival, disque, résidence…"><button class="btn btn-ghost-dark" type="submit">Chercher</button></div></form></div>
@@ -268,13 +268,13 @@ function icsDates(){const t=x=>String(x||'').replace(/\\/g,'\\\\').replace(/([,;
 
 /* ---------- Compte ---------- */
 function vCompte(){
-  const plus=[['Ma structure','Vos informations et vos documents, saisis une seule fois.'],['Ma recherche','Les aides de votre territoire, celles que vous suivez et leurs dates limites.'],['Mes dossiers','Textes, budget, pièces et vérification, étape par étape.']];
+  const plus=[['Accueil','Vos chiffres, vos prochaines dates et ce qui demande une action.'],['Ma structure','Vos informations et vos documents, saisis une seule fois.'],['Ma recherche','Les aides de votre territoire, celles que vous suivez et leurs dates limites.'],['Mes dossiers','Textes, budget, pièces et vérification, étape par étape.']];
   return nav('compte')+`<div class="wrap acct"><div><h1>${SUITE?'Pour continuer, passez à l\'espace abonné.':'L\'espace abonné'}</h1><p class="muted" style="font-size:18px;margin:16px 0 0">Chercher une aide reste gratuit et sans compte. L'espace abonné sert à monter vos dossiers.</p><ul>${plus.map(([t,d])=>`<li>${gimic(C.nuit,18)}<span><b>${t}</b><br><span class="muted" style="font-size:16px">${d}</span></span></li>`).join('')}</ul></div>
   <div class="acard"><h2 style="font-size:26px">Les inscriptions ouvrent bientôt</h2><p style="margin:0">Il n'est pas encore possible de créer un compte. En attendant, toutes les aides et leurs fiches sont en accès libre.</p>
   <a class="btn ${APERCU?'btn-secondary':'btn-primary'}" href="#resultats">Trouver une aide</a>
   ${APERCU?'<div class="soonbox"><b>Aperçu sur cet ordinateur</b><span>Ce bouton n\'apparaît pas sur le site en ligne. Il ouvre l\'espace tel que le verra un abonné.</span></div><button class="btn btn-primary" id="apercu">Ouvrir l\'espace abonné</button>':''}</div></div>${footer()}`;
 }
-function bindCompte(){const b=document.getElementById('apercu');if(b)b.addEventListener('click',()=>{S.espace=true;save();const v=SUITE||(nbInfos()?'dossiers':'structure');SUITE='';location.hash=v;});}
+function bindCompte(){const b=document.getElementById('apercu');if(b)b.addEventListener('click',()=>{S.espace=true;save();const v=SUITE||'bord';SUITE='';location.hash=v;});}
 
 /* ---------- Ma structure ---------- */
 // Tout reste dans le navigateur : les champs dans le stockage local (S.structure), les fichiers dans IndexedDB.
@@ -799,6 +799,39 @@ async function copier(t){try{await navigator.clipboard.writeText(t);return true;
 // Bouton occupé pendant un appel ; l'erreur s'affiche en clair
 async function occupe(btn,txt,fn){const old=btn.textContent;btn.disabled=true;btn.textContent=txt;try{return await fn();}catch(e){if(e.message!=='Arrêté.')alert(e instanceof ErreurIA?e.message:'Erreur : '+e.message);console.error(e);return null;}finally{btn.disabled=false;btn.textContent=old;}}
 
+/* ---------- Accueil de l'espace abonné : alertes, dates limites, reporting ---------- */
+const CLOS=['déposé','accepté','refusé'],plur=(n,m)=>`${n} ${m}${n>1?'s':''}`;
+const mesDossiers=()=>S.dossiers.filter(d=>d.id!=='d1');// l'exemple fourni ne compte pas
+const suiviesSeules=()=>{const pris=new Set(mesDossiers().map(d=>d.aide));return S.suivies.filter(id=>!pris.has(id)).map(id=>DB.aides.find(a=>a.id===id)).filter(Boolean);};
+const dansJ=n=>n===0?'aujourd\'hui':n===1?'demain':`dans ${n} jours`;
+function alertes(){const out=[];
+ for(const d of mesDossiers()){if(CLOS.includes(d.statut))continue;const e=echeance(d),n=e?days(e):null,nb=radarOf(d).filter(x=>x.niv==='bloquant').length;
+  if(n!=null&&n<0)out.push({niv:'ko',n,t:`Date limite dépassée : ${d.titre}`,d:`Elle était fixée au ${fmtDate(e).toLowerCase()}. Marquez le dossier comme déposé ou changez la date.`,go:`dossier-${d.id}-export`,act:'Ouvrir'});
+  else if(n!=null&&n<=14)out.push({niv:n<=7?'ko':'warn',n,t:`${d.titre} : à déposer ${dansJ(n)}`,d:nb?`Il reste ${plur(nb,'point')} bloquant${nb>1?'s':''} à régler.`:'Plus rien de bloquant : il est prêt à partir.',go:`dossier-${d.id}-${nb?'radar':'export'}`,act:nb?'Régler':'Déposer'});}
+ for(const x of licAlerts())out.push({niv:x.niv,n:x.j,t:x.txt,d:'Une licence expirée peut rendre une demande irrecevable.',go:'structure',act:'Mettre à jour'});
+ for(const a of suiviesSeules()){const n=days(a.prochaine_date_limite),f=statusOf(a).k==='fermee',nom=`${orgName(a)} · ${a.programme}`;
+  if(f)out.push({niv:'info',n:999,t:`Aide suivie fermée pour l'instant : ${nom}`,d:'Vérifiez la prochaine session sur la fiche.',go:'aide-'+a.id,act:'Voir la fiche'});
+  else if(n!=null&&n<0)out.push({niv:'info',n:999,t:`Date passée : ${nom}`,d:'La prochaine date n\'est pas encore connue.',go:'aide-'+a.id,act:'Voir la fiche'});
+  else if(n!=null&&n<=14)out.push({niv:'warn',n,t:`${nom} ferme ${dansJ(n)}`,d:'Vous suivez cette aide sans avoir commencé de dossier.',go:'aide-'+a.id,act:'Voir la fiche'});}
+ const o={ko:0,warn:1,info:2};return out.sort((x,y)=>o[x.niv]-o[y.niv]||x.n-y.n);}
+function vBord(){
+ const D=mesDossiers(),L=D.map(d=>({d,s:statutEff(d)})),cnt=(...k)=>L.filter(x=>k.includes(x.s)).length,som=(...k)=>L.filter(x=>k.includes(x.s)).reduce((t,x)=>t+budgetTotals(x.d).aide,0),A=alertes(),rep=cnt('accepté','refusé');
+ const actifs=L.filter(x=>!CLOS.includes(x.s));
+ const E=[...actifs.map(({d})=>({e:echeance(d),t:d.titre,s:'Mon dossier',go:`dossier-${d.id}-${d.cadre?'redaction':'demarrage'}`})),...suiviesSeules().filter(a=>statusOf(a).k!=='fermee').map(a=>({e:a.prochaine_date_limite,t:a.programme,s:'Aide suivie · '+orgName(a),go:'aide-'+a.id}))].filter(x=>x.e&&days(x.e)>=0).sort((a,b)=>a.e.localeCompare(b.e));
+ const NIV={ko:['ko','URGENT'],warn:['warn','À SURVEILLER'],info:['info','À VÉRIFIER']},vide=!nbInfos();
+ return `${nav('bord')}<div class="page"><main class="main wrap">
+ <div class="sechead" style="margin:0"><div>${SF().nom?`<span class="demo">${esc(SF().nom)}</span>`:''}<h1>Accueil</h1></div></div>
+ ${vide||!D.length?`<div class="newd"><span style="flex:1 1 260px"><b>${vide?'Commencez par votre structure':'Montez votre premier dossier'}</b><br><span class="muted">${vide?'Ses informations préremplissent tous vos dossiers.':'Choisissez une aide, puis « Monter mon dossier ».'}</span></span><a class="btn btn-primary" href="#${vide?'structure':'resultats'}">${vide?'Remplir ma structure':'Choisir une aide'} →</a></div>`:''}
+ <section class="bbloc"><h2 class="sth">Alertes${A.length?` <span class="demo">${A.length}</span>`:''}</h2>
+ ${A.length?`<div class="alist">${A.map(x=>`<a class="arow ${x.niv}" href="#${x.go}"><span class="licalert ${NIV[x.niv][0]}">${NIV[x.niv][1]}</span><span class="atxt"><b>${esc(x.t)}</b><span class="muted">${esc(x.d)}</span></span><span class="aact">${x.act} →</span></a>`).join('')}</div>`:'<p class="ok" style="margin:0">Rien à signaler.</p>'}</section>
+ <section class="bbloc"><div class="btit"><h2 class="sth">Prochaines dates limites</h2>${E.length?'<a class="linkarrow" href="#calendrier">Aides suivies et dates →</a>':''}</div>
+ ${E.length?`<div class="echs">${E.slice(0,6).map(x=>{const n=days(x.e);return `<a class="echrow" href="#${x.go}"><b class="mono">${fmtDate(x.e)}</b><span style="min-width:0"><b>${esc(x.t)}</b><br><span class="muted" style="font-size:14px">${esc(x.s)}</span></span>${stHTML({k:n<=14?'bientot':'ouverte',w:dansJ(n)})}</a>`;}).join('')}</div>${E.length>6?`<p class="muted" style="margin:0">Et ${plur(E.length-6,'autre')} date${E.length>7?'s':''} ensuite.</p>`:''}`:'<p class="muted" style="margin:0">Aucune date à venir. Suivez une aide avec ☆ Suivre : sa date limite s\'affichera ici.</p>'}</section>
+ <section class="bbloc"><h2 class="sth">Reporting</h2>
+ <div class="kpis"><div><small>EN PRÉPARATION</small><b>${actifs.length}</b><span class="muted">${cnt('pret')} prêt${cnt('pret')>1?'s':''} à déposer</span></div><div><small>DÉPOSÉS</small><b>${cnt(...CLOS)}</b><span class="muted">${cnt('déposé')} en attente de réponse</span></div><div><small>ACCEPTÉS</small><b>${cnt('accepté')}</b><span class="muted">sur ${plur(rep,'réponse')} reçue${rep>1?'s':''}</span></div><div><small>MONTANT DEMANDÉ</small><b>${eur(som(...CLOS))}</b><span class="muted">dossiers déposés</span></div></div>
+ ${actifs.length?`<div class="plist">${actifs.map(({d})=>{const p=pctOf(d);return `<a class="avrow" href="#dossier-${d.id}-${d.cadre?'redaction':'demarrage'}"><b>${esc(d.titre)}</b><div class="jauge"><div class="bar"><i style="width:${p}%"></i></div></div><span class="mono">${p} %</span></a>`;}).join('')}</div>`:''}
+ ${!D.length&&S.dossiers.length?'<p class="muted" style="margin:0;font-size:14px">Le dossier d\'exemple n\'est pas compté dans ces chiffres.</p>':''}</section>
+ </main></div>`;}
+
 /* ---------- Dossiers : vues ---------- */
 let FST='tous';
 function vDossiers(){
@@ -1026,7 +1059,7 @@ function render(keepScroll){
   const actif=keepScroll?reperer():null;
   if(!abonne()&&RESERVE.test(h)){SUITE=h;history.replaceState(null,'','#compte');h='compte';}// le visiteur retrouve sa demande après l'ouverture de l'espace
   else if(h!=='compte')SUITE='';
-  if(abonne()&&h==='compte'){location.replace('#structure');return;}
+  if(abonne()&&h==='compte'){location.replace('#bord');return;}
   if(h==='resultats')RETOUR=false;
   document.body.classList.remove('has-tabbar');document.getElementById('tabbar').innerHTML='';
   const mettre=v=>{app.innerHTML=cadre(v);};
@@ -1034,6 +1067,7 @@ function render(keepScroll){
   else if(h==='q1'&&abonne()){mettre(vDep());bindQ1();tabbar('aides');}
   else if(h==='resultats'){mettre(vResultats());bindResultats();tabbar('aides');}
   else if(h.startsWith('aide-')){mettre(vFiche(h.slice(5)));tabbar('aides');}
+  else if(h==='bord'){mettre(vBord());tabbar('bord');}
   else if(h==='calendrier'){mettre(vCalendrier());bindCal();tabbar('aides');}
   else if(h==='structure'){mettre(vStructure());bindStructure();tabbar('str');}
   else if(h==='compte'){mettre(vCompte());bindCompte();tabbar('compte');}

@@ -640,3 +640,22 @@ button.mark:hover{text-decoration:underline}
 .offer h3{flex-wrap:wrap}.offer .tag{white-space:nowrap}
 @media (max-width:900px){.hero-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){.hero h1{font-size:clamp(32px,9.4vw,38px)}}
+/* accueil de l'espace abonné */
+.bbloc{display:flex;flex-direction:column;gap:12px}.bbloc .sth{margin:12px 0 0}
+.btit{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.alist{display:flex;flex-direction:column;gap:8px}
+.arow{display:grid;grid-template-columns:128px minmax(0,1fr) auto;gap:16px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 18px;text-decoration:none}
+.arow.ko{border-color:var(--bord)}
+.arow:hover,.avrow:hover{border-color:var(--nuit)}
+.arow .licalert{align-self:center;justify-self:start}
+.licalert.info{background:var(--gris-bg);color:var(--sec)}
+.atxt{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}.atxt .muted{font-size:14px}
+.aact{font-weight:600;font-size:14px;white-space:nowrap}
+.avrow{display:grid;grid-template-columns:minmax(0,1fr) 220px 52px;gap:16px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 18px;text-decoration:none}
+.avrow .mono{text-align:right;font-weight:600}
+.kpis .muted{font-size:14px}
+@media (max-width:640px){
+  .arow{grid-template-columns:minmax(0,1fr);gap:8px;padding:14px 16px}
+  .avrow{grid-template-columns:minmax(0,1fr) 52px;gap:8px}.avrow>b{grid-column:1/-1}
+  .echrow{gap:4px}
+}
